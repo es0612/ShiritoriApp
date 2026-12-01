@@ -8,6 +8,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
@@ -31,20 +34,26 @@ jobs:
           set -o pipefail
           swift test 2>&1 | tee "$RUNNER_TEMP/swift-test.log"
 
-      # 「pass」の表示だけでなく実行件数も見られるように、Swift Testing の結果行をサマリに出す
+      # 「pass」の表示だけでなく実行件数も見られるように、Swift Testing の結果行をサマリに出す。
+      # 結果行が無い・件数が 0 のときは失敗にする（出力形式が変わってサマリが空のまま緑になるのを防ぐ）
       - name: Summarize results
         if: always()
         run: |
           LOG="$RUNNER_TEMP/swift-test.log"
           if [ ! -f "$LOG" ]; then
-            echo "テストのログがありません（ビルド前に失敗）" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
+            echo "テストのログがありません" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
+          RESULT=$(grep -E "Test run with [0-9]+ tests?" "$LOG" | tail -n 1 || true)
           {
-            echo "### ShiritoriCore のユニットテスト"
+            echo "### ShiritoriCore のユニットテスト（Swift Testing）"
             echo '```'
-            grep -E "Test run with [0-9]+ tests?" "$LOG" | tail -n 1 || echo "Swift Testing の結果行が見つかりません"
-            grep -E "Executed [0-9]+ tests?" "$LOG" | tail -n 1 || true
-            grep -E "✘ Test .* failed|error:" "$LOG" | head -n 30 || true
+            echo "${RESULT:-Swift Testing の結果行が見つかりません}"
+            grep -E "✘ Test .* (failed|recorded an issue)|error:" "$LOG" | head -n 30 || true
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          COUNT=$(echo "$RESULT" | sed -nE 's/.*Test run with ([0-9]+) tests?.*/\1/p')
+          if [ -z "$COUNT" ] || [ "$COUNT" -eq 0 ]; then
+            echo "::error::テストが 1 件も実行されていません"
+            exit 1
+          fi
