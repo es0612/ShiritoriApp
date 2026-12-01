@@ -1,0 +1,59 @@
+name: Unit Tests
+
+# PR ごとに ShiritoriCore のユニットテスト（Swift Testing）を macOS で回す。
+# シミュレータは使わず `swift test` だけ（Package.swift が macOS を持っているため数秒で終わる）。
+# 夜間の自動実装タスクは、このジョブ `test` が緑であることをマージ条件にする（#17）。
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Run unit tests
+        working-directory: app
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee "$RUNNER_TEMP/swift-test.log"
+
+      # 「pass」の表示だけでなく実行件数も見られるように、Swift Testing の結果行をサマリに出す。
+      # 結果行が無い・件数が 0 のときは失敗にする（出力形式が変わってサマリが空のまま緑になるのを防ぐ）
+      - name: Summarize results
+        if: always()
+        run: |
+          LOG="$RUNNER_TEMP/swift-test.log"
+          if [ ! -f "$LOG" ]; then
+            echo "テストのログがありません" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          RESULT=$(grep -E "Test run with [0-9]+ tests?" "$LOG" | tail -n 1 || true)
+          {
+            echo "### ShiritoriCore のユニットテスト（Swift Testing）"
+            echo '```'
+            echo "${RESULT:-Swift Testing の結果行が見つかりません}"
+            grep -E "✘ Test .* (failed|recorded an issue)|error:" "$LOG" | head -n 30 || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          COUNT=$(echo "$RESULT" | sed -nE 's/.*Test run with ([0-9]+) tests?.*/\1/p')
+          if [ -z "$COUNT" ] || [ "$COUNT" -eq 0 ]; then
+            echo "::error::テストが 1 件も実行されていません"
+            exit 1
+          fi
