@@ -52,4 +52,24 @@ import Testing
         #expect(ReadingExtractor.best(from: [], heads: ["ご"]) == nil)
         #expect(ReadingExtractor.best(from: ["ABC"], heads: ["ご"]) == nil)
     }
+
+    // 何番目の候補を採ったか（#11 の H1: ヒントに引っぱられて第1候補以外を採っていないか、を数える）
+
+    @Test func best_rank_firstCandidate_is1() {
+        #expect(ReadingExtractor.best(from: ["ごま", "車"], heads: ["ご"])?.rank == 1)
+    }
+
+    @Test func best_rank_secondCandidateMatchingHead_is2() {
+        #expect(ReadingExtractor.best(from: ["車", "ごま"], heads: ["ご"])?.rank == 2)
+    }
+
+    @Test func best_rank_fallbackSkipsUnreadable() {
+        // 当てはまる候補が無く、読めない第1候補を飛ばした
+        #expect(ReadingExtractor.best(from: ["ABC", "車"], heads: ["ご"])?.rank == 2)
+    }
+
+    @Test func best_rank_isPositionOfAdoptedCandidate() {
+        // 同じ文字列が2つあっても、最初に当てはまった位置を返す
+        #expect(ReadingExtractor.best(from: ["車", "ごま", "ごま"], heads: ["ご"])?.rank == 2)
+    }
 }

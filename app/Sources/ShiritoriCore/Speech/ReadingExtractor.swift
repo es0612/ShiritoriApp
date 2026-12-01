@@ -64,9 +64,10 @@ public enum ReadingExtractor {
     /// 次に使える文字で始まる候補を優先する。しりとりでは次の文字が決まっているので、
     /// 第1候補が聞き間違いでも、別候補に正しい言葉が入っていれば救える。
     /// 当てはまる候補が無ければ、読みが取れた最初の候補を返す（「○から だよ」と伝えるため）。
-    public static func best(from candidates: [String], heads: [String]) -> (heard: String, reading: String)? {
-        let readable = candidates.compactMap { candidate in
-            reading(of: candidate).map { (heard: candidate, reading: $0) }
+    /// `rank` は採った候補が `candidates` の何番目か（1 始まり）。#11 の H1 を数えるために記録へ出す。
+    public static func best(from candidates: [String], heads: [String]) -> (heard: String, reading: String, rank: Int)? {
+        let readable = candidates.enumerated().compactMap { index, candidate in
+            reading(of: candidate).map { (heard: candidate, reading: $0, rank: index + 1) }
         }
         return readable.first { ShiritoriRules.starts($0.reading, withAnyOf: heads) } ?? readable.first
     }
