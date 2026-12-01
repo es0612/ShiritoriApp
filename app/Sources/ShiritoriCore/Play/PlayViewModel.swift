@@ -142,7 +142,7 @@ public final class PlayViewModel {
         canUndo = true
         syncFromSession()
         // 後から H1（ヒントの言葉に寄る）を確かめるため、候補すべてと、何番目を採ったかを残す（M1.5）
-        let adopted = best.flatMap { candidates.firstIndex(of: $0.heard) }.map { "\($0 + 1)番目" } ?? "なし"
+        let adopted = best.map { "\($0.rank)番目" } ?? "なし"
         AppLog.play.notice("判定: 次の文字=\(heads, privacy: .public) 候補=\(candidates, privacy: .public) 採用=\(adopted, privacy: .public) きこえた=\(best?.heard ?? "（なし）", privacy: .public) 読み=\(best?.reading ?? "（なし）", privacy: .public) → \(String(describing: verdict), privacy: .public)")
 
         await say(phrase(for: verdict, reading: best?.reading))
