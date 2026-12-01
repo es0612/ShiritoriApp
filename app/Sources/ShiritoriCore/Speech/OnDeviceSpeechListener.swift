@@ -17,7 +17,7 @@ public final class OnDeviceSpeechListener: SpeechListening {
     /// 聞き取り中に起きる出来事。音声スレッドや認識のコールバックから、1本の流れにまとめて受け取る
     private enum Event: Sendable {
         case heard(candidates: [String], isFinal: Bool)
-        case failed
+        case failed(ListeningFailure)
         case tick
     }
 
@@ -76,9 +76,10 @@ public final class OnDeviceSpeechListener: SpeechListening {
         let task = recognizer.recognitionTask(with: request) { result, error in
             if let result {
                 continuation.yield(.heard(candidates: result.transcriptions.map(\.formattedString), isFinal: result.isFinal))
-            } else if error != nil {
-                // 「何も聞こえなかった」もエラーとして届く。呼び出し側には空の候補として返す
-                continuation.yield(.failed)
+            } else if let error {
+                // 「何も聞こえなかった」もエラーとして届く。呼び出し側には空の候補として返す。
+                // エラーの種類は記録に残すが、数え方は #19 (b) を決めるまで変えない
+                continuation.yield(.failed(ListeningFailure(error)))
             }
         }
         // 途中結果が届かない間も、話し終わりの判定を進めるための刻み
@@ -119,8 +120,8 @@ public final class OnDeviceSpeechListener: SpeechListening {
                     endReason.finalArrived()
                     break loop
                 }
-            case .failed:
-                endReason.failed()
+            case .failed(let failure):
+                endReason.failed(failure)
                 break loop
             case .tick:
                 if let audioEndedAt {
@@ -140,7 +141,8 @@ public final class OnDeviceSpeechListener: SpeechListening {
             }
         }
         // notice はディスクに残る。info はメモリにしか置かれず、溢れると消えることがある（最終レビューの指摘）
-        AppLog.speech.notice("聞き取り終了: 理由=\(endReason.text, privacy: .public) 最終=\(endReason.gotFinal) 候補=\(candidates, privacy: .public)")
+        // 例: 「聞き取り終了: 理由=話し終わり 終わり方=最終結果 候補=[…]」。最終結果だったかは「終わり方」で分かる
+        AppLog.speech.notice("聞き取り終了: \(endReason.text, privacy: .public) 候補=\(candidates, privacy: .public)")
         return candidates
     }
 
