@@ -3,17 +3,18 @@ import SwiftUI
 /// おわりの表示。あそぶ画面の上に重ねる。
 struct FinishOverlay: View {
     let viewModel: PlayViewModel
+    @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(spacing: 28) {
             if viewModel.isNewRecord {
                 Text(Phrases.newRecord)
-                    .font(.system(size: 32, weight: .heavy, design: .rounded))
+                    .font(theme.font(32, .heavy))
                     .accessibilityLabel(Phrases.newRecord)
             }
 
             Text(Phrases.finished(viewModel.chainCount))
-                .font(.system(size: 36, weight: .heavy, design: .rounded))
+                .font(theme.font(36, .heavy))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.5)
 
@@ -21,21 +22,22 @@ struct FinishOverlay: View {
                 Task { await viewModel.startTapped() }
             } label: {
                 Text("もういっかい")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(theme.font(28, .bold))
                     .frame(maxWidth: 280, minHeight: 72)
+                    .modifier(TextColor(color: theme.onAccent))
             }
             .buttonStyle(.borderedProminent)
             .accessibilityLabel("もういっかい")
 
             Button("おわる") { viewModel.backToTitleTapped() }
-                .font(.system(size: 22, weight: .semibold, design: .rounded))
+                .font(theme.font(22, .semibold))
                 .buttonStyle(.bordered)
                 .accessibilityLabel("おわる")
 
             // TestFlight での確認用（設計書 §9 の物差し）。公開前（M3）に外す
             Text("ちがうよ \(viewModel.stats.corrections) / きこえなかった \(viewModel.stats.unheard) / いいなおし \(viewModel.stats.retries) / きけなかった \(viewModel.listenFailures)")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.subText)
                 .multilineTextAlignment(.center)
                 .accessibilityLabel("ちがうよ \(viewModel.stats.corrections)かい、きこえなかった \(viewModel.stats.unheard)かい、いいなおし \(viewModel.stats.retries)かい、きけなかった \(viewModel.listenFailures)かい")
         }
