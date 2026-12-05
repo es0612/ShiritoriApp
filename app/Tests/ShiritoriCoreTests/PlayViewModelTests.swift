@@ -9,12 +9,14 @@ import Testing
 
     let listener = FakeListener()
     let speaker = FakeSpeaker()
+    let sound = FakeSoundPlayer()
 
     private func makeViewModel(words: [String] = PlayViewModelTests.words) -> PlayViewModel {
         PlayViewModel(
             bank: WordBank(words: words.map { Word(reading: $0) }),
             listener: listener,
             speaker: speaker,
+            sound: sound,
             randomSource: SeededGenerator(seed: 7)
         )
     }
@@ -68,6 +70,45 @@ import Testing
         let viewModel = await startedViewModel(words: [])
         #expect(viewModel.phase == .finished)
         #expect(speaker.spoken == [Phrases.outOfWords])
+    }
+
+    // MARK: - 効果音（M2 部分 A）
+
+    @Test func sound_accepted_playsCorrect() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ゴリラ"])]
+        await viewModel.micTapped()
+        #expect(sound.played == [.correct])
+    }
+
+    @Test func sound_wrongHead_playsRetry() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ラッパ"])]
+        await viewModel.micTapped()
+        #expect(sound.played == [.retry])
+    }
+
+    @Test func sound_unreadable_playsRetry() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success([])]
+        await viewModel.micTapped()
+        #expect(sound.played == [.retry])
+    }
+
+    /// 聞き取りを始められなかったのは子供のせいではないので、言い直しの音は鳴らさない
+    @Test func sound_listenFailure_playsNothing() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.failure(FakeListener.Failure())]
+        await viewModel.micTapped()
+        #expect(sound.played.isEmpty)
+    }
+
+    @Test func sound_undo_playsNothing() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ゴリラ"])]
+        await viewModel.micTapped()
+        viewModel.undoTapped()
+        #expect(sound.played == [.correct])
     }
 
     // MARK: - 子供の番

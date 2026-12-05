@@ -5,7 +5,8 @@ extension PlayViewModel {
         PlayViewModel(
             bank: WordBank(words: ["りんご", "ごりら", "らっぱ"].map { Word(reading: $0) }),
             listener: PreviewListener(),
-            speaker: PreviewSpeaker()
+            speaker: PreviewSpeaker(),
+            sound: SilentSoundPlayer()
         )
     }
 }

@@ -41,6 +41,7 @@ public final class PlayViewModel {
     private let bank: WordBank
     private let listener: any SpeechListening
     private let speaker: any SpeechSpeaking
+    private let sound: any SoundPlaying
     private var random: AnyRandom
 
     /// 進行中の流れの世代。「ちがうよ」「おしまい」などで流れを打ち切るたびに増やす。
@@ -53,11 +54,13 @@ public final class PlayViewModel {
         bank: WordBank,
         listener: any SpeechListening,
         speaker: any SpeechSpeaking,
+        sound: any SoundPlaying,
         randomSource: any RandomNumberGenerator = SystemRandomNumberGenerator()
     ) {
         self.bank = bank
         self.listener = listener
         self.speaker = speaker
+        self.sound = sound
         self.session = ShiritoriSession(bank: bank)
         self.random = AnyRandom(base: randomSource)
     }
@@ -145,6 +148,8 @@ public final class PlayViewModel {
         let adopted = best.map { "\($0.rank)番目" } ?? "なし"
         AppLog.play.debug("判定: 次の文字=\(heads, privacy: .public) 候補=\(candidates, privacy: .public) 採用=\(adopted, privacy: .public) きこえた=\(best?.heard ?? "（なし）", privacy: .public) 読み=\(best?.reading ?? "（なし）", privacy: .public) → \(String(describing: verdict), privacy: .public)")
 
+        // 効果音は鳴らし始めるだけで待たない。台詞と少し重なってもよい（設計書 §5.7）
+        sound.play(verdict == .accepted ? .correct : .retry)
         await say(phrase(for: verdict, reading: best?.reading))
         guard isCurrent(flow) else { return }
 
