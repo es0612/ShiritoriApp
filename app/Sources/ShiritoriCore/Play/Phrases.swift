@@ -13,6 +13,8 @@ public enum Phrases {
     public static let alreadyUsed = "それ もう いったよ"
     /// 正しかったとき。聞き取った言葉を言い返してから、アプリの言葉に続ける（回数は画面に出ている）
     public static func accepted(_ reading: String) -> String { "\(reading)！" }
+    /// 正しかったのに読みが無いときの予備（起きない経路）。空文字を話して待たせないよう、M1 の言い方に戻す
+    public static func countedUp(_ count: Int) -> String { "\(count)かいめ！" }
     /// 言い直しのとき。聞き取った言葉を問いかけで言い返し、聞き違いなら「ちがうよ」を押すきっかけにする
     public static func echoed(_ reading: String, _ reaction: String) -> String { "\(reading)？ \(reaction)" }
     public static let giveUp = "まいった！"

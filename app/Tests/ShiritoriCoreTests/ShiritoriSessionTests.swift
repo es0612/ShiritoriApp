@@ -198,10 +198,13 @@ import Testing
         #expect(session.chain == ["りんご", "ごりら"])
     }
 
-    @Test func chain_startAgain_resets() {
+    @Test func chain_startAgain_resets() throws {
         var (session, rng) = started()
         _ = session.submit(reading: "ごりら")
-        _ = session.start(using: &rng)
-        #expect(session.chain.count == 1)
+        let restarted = session.start(using: &rng)
+        let first = try #require(restarted)
+        // 件数だけだと、前のあそびの言葉が 1 つ残っていても通ってしまう。新しい最初の言葉だけになったかを見る（#16-8）
+        #expect(session.chain == [first.reading])
+        #expect(!session.chain.contains("ごりら"))
     }
 }

@@ -226,7 +226,7 @@ public final class PlayViewModel {
         case .unreadable: return Phrases.askAgain
         case .accepted:
             // accepted は読みがあるときだけ出る。万一無いときは、空文字を話して待たせないよう M1 の言い方に戻す
-            return reading.map(Phrases.accepted) ?? "\(session.chainCount)かいめ！"
+            return reading.map(Phrases.accepted) ?? Phrases.countedUp(session.chainCount)
         case .wrongHead(let expected): reaction = Phrases.wrongHead(expected)
         case .endsWithN: reaction = Phrases.endsWithN
         case .alreadyUsed: reaction = Phrases.alreadyUsed

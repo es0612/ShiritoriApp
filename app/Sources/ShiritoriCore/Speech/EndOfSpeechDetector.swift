@@ -27,7 +27,8 @@ public struct EndOfSpeechDetector: Sendable {
     }
 
     /// 話し終わりとみなした理由。記録に残し、言いかけで切れていないかを後から確かめる
-    public enum FinishReason: String, Sendable {
+    /// 記録の文字列は `ListeningEndReason` が持つので、ここでは生の値を持たない（#16-8）
+    public enum FinishReason: Sendable {
         /// 何か聞こえたあと、途中結果が変わらなくなった
         case silence
         /// 開始から最長の秒数がたった
