@@ -1,8 +1,8 @@
-# M2a 最高記録・効果音・紙吹雪 Implementation Plan
+# M2 仕上げ（最高記録・効果音・紙吹雪・辞書 800 語・見た目） Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 最高記録を端末に残してタイトルに出し、正解・言い直し・記録更新の効果音と、記録更新の紙吹雪を足す。
+**Goal:** 設計書 §8 の M2 を仕上げる。最高記録・効果音 3 種・紙吹雪を足し、辞書を 800 語以上にし、見た目を整える。
 
 **Architecture:** 記録は `Records/BestRecordStore`（`UserDefaults` を外から渡す）、効果音は `SoundPlaying` プロトコル越しに ViewModel から鳴らす（テストでは偽物）。本物の効果音は音源ファイルを持たず、`AVAudioEngine` でその場で作る短い音にする。紙吹雪の配置は純粋な関数で決め、画面はそれを描くだけにする。
 
@@ -10,17 +10,17 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-23-shiritori-v1-redesign-design.md`（§5.1 タイトル、§5.2-6、§5.7、§6 `Records`、§8 M2、§11）
 
-## M2 の分け方（この計画の範囲）
+## 進め方（1 つの計画・3 つの部分）
 
-設計書 §8 の M2 は「最高記録、紙吹雪、効果音、辞書800語、見た目」。人の承認が要る 2 つは別の計画にする。
+設計書 §8 の M2 は「最高記録、紙吹雪、効果音、辞書800語、見た目」。2026-12-05 にオーナーが「1 つの計画にする」を選んだ。計画は 1 つにし、**部分ごとに PR を分けて** main に入れる（入ったものから TestFlight で子供が試せるように）。
 
-| 計画 | 中身 | 人の判断 |
-|---|---|---|
-| **M2a（この計画）** | 最高記録、効果音 3 種、紙吹雪 | なし（実機で音と動きを確かめるだけ） |
-| M2b | 辞書 800 語 | 語の一覧をオーナーが承認（確認ページ） |
-| M2c | 見た目（色・書体・余白、おわりの表示）＋ #16 の 1〜3 | 見た目の案をオーナーが承認（確認ページ） |
+| 部分 | タスク | 人の判断（設計書 §8） | PR |
+|---|---|---|---|
+| A 記録と音 | Task 1〜5 | なし（実機で音と動きを確かめるだけ） | 1 本目 |
+| B 辞書 | Task 6〜7 | **語の一覧をオーナーが承認**（確認ページ） | 2 本目 |
+| C 見た目 | Task 8〜9 | **見た目の案をオーナーが承認**（確認ページ） | 3 本目 |
 
-M2a の見た目は今の文字とボタンのまま足す。色や配置の作り込みは M2c で行う。
+B と C は承認待ちのあいだ互いに止めない。A の見た目は今の文字とボタンのまま足し、C で整える。
 
 ## 決めておいたこと（取り消せる判断。設計書 §11 で実装者に任されている範囲）
 
@@ -31,6 +31,8 @@ M2a の見た目は今の文字とボタンのまま足す。色や配置の作�
 - **鳴らす順**: 効果音を鳴らし始めてから、待たずに台詞を言う（`play` は待たない）。音と声が少し重なってもよい。
 - **消音スイッチ**: 声と同じオーディオセッション（`.playAndRecord`）で鳴らすので、消音中も鳴る（§5.7 の「声は出す」に合わせる）。
 - **紙吹雪**: 記録更新のときだけ、おわりの表示に重ねる。「視差効果を減らす」（Reduce Motion）が オン のときは動かさず、止まった紙を散らすだけにする。
+- **辞書の語数の下限**: 全体 800 語以上。最初の文字ごとに 5 語以上。ただし「ぢ・づ・を・ゐ・ゑ」と小さい文字は対象外（日本語として無理があるため。§7「無理のない範囲」）。下限に届かない文字は、テストの例外の表に理由つきで書く。
+- **辞書の絵文字**: 今回は付けない（§7 で任意）。見た目（C）で使うと決めたときに足す。
 - **おわりの表示の文言**: 記録更新のとき「さいこう きろく！」を足す。タイトルは最高記録が 1 以上のとき「さいこう ○かい」を出す（§5.1）。
 
 ## Global Constraints
@@ -99,7 +101,7 @@ Expected: `OK` と `1`
 
 ```bash
 git add app/Sources/ShiritoriCore/Records/BestRecordStore.swift app/Tests/ShiritoriCoreTests/BestRecordStoreTests.swift app/ShiritoriApp/PrivacyInfo.xcprivacy
-git commit -m "feat: 最高記録を UserDefaults に残す（M2a）"
+git commit -m "feat: 最高記録を UserDefaults に残す（M2 部分 A）"
 ```
 
 ### Task 2: 効果音を鳴らす口（正解・言い直し）
@@ -144,7 +146,7 @@ Expected: すべて PASS
 
 ```bash
 git add app/Sources/ShiritoriCore/Sound/SoundPlaying.swift app/Sources/ShiritoriCore/Play/PlayViewModel.swift app/Sources/ShiritoriCore/Play/PreviewSupport.swift app/Sources/ShiritoriCore/Play/RootView.swift app/Tests/ShiritoriCoreTests/Support/Fakes.swift app/Tests/ShiritoriCoreTests/PlayViewModelTests.swift
-git commit -m "feat: 判定のあとに正解・言い直しの効果音を鳴らす口を足す（M2a）"
+git commit -m "feat: 判定のあとに正解・言い直しの効果音を鳴らす口を足す（M2 部分 A）"
 ```
 
 ### Task 3: おわりで記録を見る・タイトルに出す
@@ -193,7 +195,7 @@ Expected: すべて PASS
 
 ```bash
 git add app/Sources/ShiritoriCore/Play app/Tests/ShiritoriCoreTests/PlayViewModelTests.swift app/Tests/ShiritoriCoreTests/PhrasesTests.swift
-git commit -m "feat: おわりで最高記録を見て、タイトルに「さいこう ○かい」を出す（M2a）"
+git commit -m "feat: おわりで最高記録を見て、タイトルに「さいこう ○かい」を出す（M2 部分 A）"
 ```
 
 ### Task 4: 本物の効果音（音源なしで作る短い音）
@@ -243,7 +245,7 @@ Expected: `** BUILD SUCCEEDED **`
 
 ```bash
 git add app/Sources/ShiritoriCore/Sound app/Sources/ShiritoriCore/Play/RootView.swift app/Tests/ShiritoriCoreTests/ToneSynthTests.swift
-git commit -m "feat: 効果音を音源なしで作って鳴らす（M2a）"
+git commit -m "feat: 効果音を音源なしで作って鳴らす（M2 部分 A）"
 ```
 
 ### Task 5: 紙吹雪
@@ -282,11 +284,106 @@ Run: `cd app && swift test` → すべて PASS。Release のビルドは Task 4 
 
 ```bash
 git add app/Sources/ShiritoriCore/Play/Confetti.swift app/Sources/ShiritoriCore/Play/FinishOverlay.swift app/Tests/ShiritoriCoreTests/ConfettiLayoutTests.swift
-git commit -m "feat: 記録を更新したら紙吹雪を出す（M2a）"
+git commit -m "feat: 記録を更新したら紙吹雪を出す（M2 部分 A）"
 ```
 
 PR 本文には `validating`（実機で確かめること）を書く: 3 種の効果音が聞こえるか・声と重なって聞きにくくないか・消音スイッチ オン でも鳴るか（耳で聞く項目＝オーナー）、紙吹雪が出るか・Reduce Motion で止まるか・アプリを入れ直さずに起動し直して「さいこう ○かい」が残るか（見た目＝Claude が `ios-device-check` で回す）。
 
+### Task 6: 辞書の条件をテストで固める（部分 B）
+
+**Files:**
+- Modify: `app/Tests/ShiritoriCoreTests/BundledWordsTests.swift`
+- Create: `app/Sources/ShiritoriCore/WordBank/WordCoverage.swift`
+
+**Interfaces:**
+- Produces: `public enum WordCoverage { public static let requiredHeads: [String]; public static let exemptions: [String: String]; public static func shortfalls(in words: [Word], minimum: Int) -> [String: Int] }`。`requiredHeads` は清音・濁音・半濁音の 1 文字（「ぢ・づ・を・ゐ・ゑ・ん」と小さい文字を除く）。`exemptions` は下限の例外（文字 → 理由）。`shortfalls` は、例外を除いて下限に届かない文字と、その語数を返す。
+
+- [ ] **Step 1: 失敗するテストを書く**
+
+```swift
+@Test func shortfalls_reportsHeadsBelowMinimum()   // ["あいす","あお"] と minimum 5 → shortfalls["あ"] == 2、例外の文字は入らない
+@Test func requiredHeads_excludesUnreasonable()     // requiredHeads に "ぢ" "づ" "を" "ん" "ゃ" が無く、"ぱ" "ぜ" がある
+@Test func bundledWords_reachM2Size()               // WordBank.bundled().words.count >= 800
+@Test func bundledWords_haveFivePerHead()           // WordCoverage.shortfalls(in: bundled, minimum: 5).isEmpty
+```
+
+- [ ] **Step 2: 走らせて落ちることを確かめる**
+
+Run: `cd app && swift test --filter BundledWordsTests`
+Expected: FAIL（`WordCoverage` が無い。作ったあとも、今の 295 語では `bundledWords_reachM2Size` と `bundledWords_haveFivePerHead` が落ちる）
+
+- [ ] **Step 3: `WordCoverage` を実装し、上の 2 つ（純粋な関数のテスト）を通す。辞書の 2 つは Task 7 まで落ちたままにして、`@Test(.disabled("Task 7 で辞書を増やす"))` にはしない（落ちていることを Task 7 の Red にする）**
+
+- [ ] **Step 4: コミットしない。Task 7 と同じコミットにする**（落ちるテストを main に入れないため）
+
+### Task 7: 辞書を 800 語以上にする（部分 B・人の承認あり）
+
+**Files:**
+- Modify: `app/Sources/ShiritoriCore/WordBank/Resources/words.json`
+- Create（作業用・コミットしない）: scratchpad の `words-draft.json`
+
+- [ ] **Step 1: 案を作る**
+
+§7 の中身（4〜8 歳が知っている名詞、「ん」で終わらない、子供向けでない語を入れない、2 文字以上）に沿って、今の 295 語に足す形で案を作る。足す語は、`shortfalls` が 0 になるまで少ない文字から埋め、全体が 800 語を超えるまで増やす。
+
+- [ ] **Step 2: 案を確認ページに出し、オーナーの承認を待つ**
+
+`visual-confirm` スキルで、最初の文字ごとの表（足す語に印）を出す。質問は「この一覧で入れるか／外したい語がある」。外したい語は、ページのメモで受け取る。**承認の前に words.json を書き換えない。**
+
+- [ ] **Step 3: 承認された一覧で words.json を書き換える**
+
+並びは今と同じく読みの順。`json.dump` で全体を書き直さず、今の形（1 行 1 語）に合わせる（`xcstrings-bulk-update` スキルと同じ理由：差分を小さく保つ）。
+
+- [ ] **Step 4: 走らせて通ることを確かめる**
+
+Run: `cd app && swift test`
+Expected: すべて PASS（Task 6 の辞書の 2 つも通る）
+
+- [ ] **Step 5: コミットして PR（2 本目）を作る**
+
+```bash
+git add app/Sources/ShiritoriCore/WordBank app/Tests/ShiritoriCoreTests/BundledWordsTests.swift
+git commit -m "feat: 辞書を 800 語以上にし、文字ごとの下限をテストで守る（M2 部分 B）"
+```
+
+### Task 8: 見た目の案を出す（部分 C・人の承認あり）
+
+**Files:**
+- Create: `app/Sources/ShiritoriCore/Play/Theme.swift`（色・書体・余白を 1 か所に集める）
+
+**Interfaces:**
+- Produces: `public struct Theme: Sendable { 色（背景・文字・強調・ボタン）, 書体（大見出し・本文・ボタン）, 余白 }` と、案ごとの `static let`（2〜3 案）。各画面（Title・Play・Finish・Unavailable）は `Theme` だけを見る。
+
+- [ ] **Step 1: 今の画面が直接持っている色・書体・余白を `Theme` に集める（見た目は変えない）。`swift test` と Release のビルドが通ることを確かめる**
+
+- [ ] **Step 2: 案を 2〜3 つ作り、シミュレータで 4 画面（タイトル・あそぶ・おわり〔記録更新あり〕・あそべない）を撮る**
+
+`ios-simulator-app-verification` スキルで撮る。文字サイズ「最大」（AX5）でも 1 枚撮り、はみ出しが無いかを見る。
+
+- [ ] **Step 3: 確認ページで案を並べ、オーナーに選んでもらう（`visual-confirm`）。選ばれるまで Task 9 に進まない**
+
+### Task 9: 選ばれた見た目と #16 の 1〜3（部分 C）
+
+**Files:**
+- Modify: `app/Sources/ShiritoriCore/Play/Theme.swift`、各画面、`app/Sources/ShiritoriCore/Play/PlayViewModel.swift`、`app/Sources/ShiritoriCore/Play/Phrases.swift`
+- Test: `app/Tests/ShiritoriCoreTests/PlayViewModelTests.swift`、`app/Tests/ShiritoriCoreTests/PhrasesTests.swift`
+
+**Interfaces:**
+- Produces: `Phrases.shortened(_ reading: String, limit: Int = 8) -> String`（8 文字を超えたら先頭 8 文字＋「…」）。#16-1: 言い直しのとき、読みが 8 文字を超えたら言い返さない（`phrase(for:reading:)`）。#16-2: つながりの表示は `Phrases.shortened` を使う。#16-3: つながりが空のときは要素を出さず、読み上げに「これまでの ことば、」を前に付ける。
+
+- [ ] **Step 1: 失敗するテストを書く**
+
+```swift
+@Test func shortened_keepsShortReading()            // Phrases.shortened("りんご") == "りんご"
+@Test func shortened_cutsLongReading()              // Phrases.shortened("ちょこれーとけーき") == "ちょこれーとけー…"
+@Test func echo_longReading_isNotEchoed()           // 9 文字の読みで頭の文字ちがい → 最後の台詞が Phrases.wrongHead(...) だけ（読みを言い返さない）
+```
+
+- [ ] **Step 2: 走らせて落ちることを確かめる** → FAIL
+- [ ] **Step 3: 実装し、選ばれた案を `Theme` の既定にする**
+- [ ] **Step 4: `swift test` がすべて PASS、Release のビルドが通る、シミュレータで 4 画面と AX5 を撮り直して確認ページの案と比べる**
+- [ ] **Step 5: コミットして PR（3 本目）を作る**（`Refs #16`）
+
 ## 実機での確認（マージの後）
 
-`ios-device-check` スキルで、見た目の項目（タイトルの「さいこう ○かい」、紙吹雪、Reduce Motion）は Claude が回し、耳で聞く項目（3 種の効果音・消音スイッチ）だけをオーナーのチェック表 1 枚にまとめる。
+部分ごとに、`ios-device-check` スキルで、見た目の項目（タイトルの「さいこう ○かい」、紙吹雪、Reduce Motion、選ばれた見た目）は Claude が回し、耳で聞く項目（3 種の効果音・消音スイッチ）だけをオーナーのチェック表 1 枚にまとめる。
