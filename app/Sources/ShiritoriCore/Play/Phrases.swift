@@ -35,8 +35,9 @@ public enum Phrases {
     public static func chainDisplay(_ chain: [String]) -> String {
         chain.map { shortened($0) }.joined(separator: " → ")
     }
-    /// つながりの読み上げ（VoiceOver）。アプリの言葉と続けて読まれるので、前置きで区切る
+    /// つながりの読み上げ（VoiceOver）。アプリの言葉と続けて読まれるので、前置きで区切る。
+    /// 長い読みは表示と同じ長さで切る。「…」は「てんてんてん」と読まれやすいので付けない
     public static func chainAccessibility(_ chain: [String]) -> String {
-        "これまでの ことば、" + chain.joined(separator: "、")
+        "これまでの ことば、" + chain.map { String($0.prefix(readingLimit)) }.joined(separator: "、")
     }
 }

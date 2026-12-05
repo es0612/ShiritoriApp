@@ -17,11 +17,13 @@ struct UnavailableView: View {
 
             if availability == .denied {
                 #if canImport(UIKit)
-                Button("せっていを ひらく") { openSettings() }
-                    .font(theme.font(24, .bold))
-                    .modifier(TextColor(color: theme.onAccent))
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityLabel("せっていを ひらく")
+                Button { openSettings() } label: {
+                    Text("せっていを ひらく")
+                        .font(theme.font(24, .bold))
+                        .modifier(TextColor(color: theme.onAccent))
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel("せっていを ひらく")
                 #endif
 
                 // 設定で許可してアプリに戻ったあと、ここからやり直せる

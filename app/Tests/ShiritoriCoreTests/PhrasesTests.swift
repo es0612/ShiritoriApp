@@ -31,4 +31,9 @@ struct PhrasesTests {
     @Test func chainAccessibility_hasPrefix() {
         #expect(Phrases.chainAccessibility(["りんご", "ごりら"]) == "これまでの ことば、りんご、ごりら")
     }
+
+    /// 長い読みは読み上げでも縮める。「…」は「てんてんてん」と読まれやすいので付けない
+    @Test func chainAccessibility_cutsLongReadingWithoutEllipsis() {
+        #expect(Phrases.chainAccessibility(["りんご", "ごりらのあかちゃんだよ"]) == "これまでの ことば、りんご、ごりらのあかちゃ")
+    }
 }
