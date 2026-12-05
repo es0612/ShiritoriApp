@@ -14,7 +14,12 @@ public struct RootView: View {
             AppLog.play.error("辞書を読み込めない: \(String(describing: error), privacy: .public)")
             bank = WordBank(words: [])
         }
-        self.init(viewModel: PlayViewModel(bank: bank, listener: OnDeviceSpeechListener(), speaker: SystemSpeaker(), sound: SilentSoundPlayer(), records: BestRecordStore(defaults: .standard)))
+        #if os(iOS)
+        let sound: any SoundPlaying = ToneSoundPlayer()
+        #else
+        let sound: any SoundPlaying = SilentSoundPlayer()
+        #endif
+        self.init(viewModel: PlayViewModel(bank: bank, listener: OnDeviceSpeechListener(), speaker: SystemSpeaker(), sound: sound, records: BestRecordStore(defaults: .standard)))
     }
 
     /// プレビューやテストで、偽物の部品を入れた状態を渡す
