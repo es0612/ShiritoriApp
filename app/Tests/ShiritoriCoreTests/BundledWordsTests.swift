@@ -19,6 +19,27 @@ import Testing
         #expect(words.allSatisfy { !ShiritoriRules.nextHeads(after: $0.reading).isEmpty })
     }
 
+    /// 「ちゃ」のように 2 文字でも 1 拍の語は、返事として短すぎる。小さい「ゃゅょ」などは前の文字と 1 拍にまとめて数える
+    @Test func bundledWords_haveAtLeastTwoMorae() throws {
+        let words = try WordBank.bundled().words
+        let short = words.filter { BundledWordsTests.moraCount($0.reading) < 2 }.map(\.reading)
+        #expect(short.isEmpty, "1 拍の語: \(short)")
+    }
+
+    /// 拍の数。「っ」と「ー」は 1 拍、小さい「ぁぃぅぇぉゃゅょゎ」は前の文字とまとめる
+    static func moraCount(_ reading: String) -> Int {
+        reading.filter { !"ぁぃぅぇぉゃゅょゎ".contains($0) }.count
+    }
+
+    /// 例外の文字に語を足して 5 語に届いたら、例外を消す（消し忘れると、その文字が検査から外れたままになる）
+    @Test func exemptions_areStillBelowMinimum() throws {
+        let words = try WordBank.bundled().words
+        for head in WordCoverage.exemptions.keys {
+            let count = words.count { $0.reading.hasPrefix(head) }
+            #expect(count < 5, "「\(head)」は \(count) 語あるので、WordCoverage.exemptions から外す")
+        }
+    }
+
     // MARK: - M2 の大きさ（設計書 §7: 800 語以上、最初の文字ごとに 5 語以上）
 
     @Test func bundledWords_reachM2Size() throws {
