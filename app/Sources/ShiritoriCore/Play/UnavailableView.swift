@@ -6,33 +6,37 @@ import UIKit
 /// マイクや音声認識が使えないときの画面。文字入力の代わりは v1 では用意しない。
 struct UnavailableView: View {
     let viewModel: PlayViewModel
+    @Environment(\.theme) private var theme
     let availability: ListeningAvailability
 
     var body: some View {
         VStack(spacing: 28) {
             Text(message)
-                .font(.system(size: 26, weight: .bold, design: .rounded))
+                .font(theme.font(26, .bold))
                 .multilineTextAlignment(.center)
 
             if availability == .denied {
                 #if canImport(UIKit)
-                Button("せっていを ひらく") { openSettings() }
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityLabel("せっていを ひらく")
+                Button { openSettings() } label: {
+                    Text("せっていを ひらく")
+                        .font(theme.font(24, .bold))
+                        .modifier(TextColor(color: theme.onAccent))
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityLabel("せっていを ひらく")
                 #endif
 
                 // 設定で許可してアプリに戻ったあと、ここからやり直せる
                 Button("もういちど ためす") {
                     Task { await viewModel.startTapped() }
                 }
-                .font(.system(size: 22, weight: .semibold, design: .rounded))
+                .font(theme.font(22, .semibold))
                 .buttonStyle(.bordered)
                 .accessibilityLabel("もういちど ためす")
             }
 
             Button("もどる") { viewModel.backToTitleTapped() }
-                .font(.system(size: 20, weight: .semibold, design: .rounded))
+                .font(theme.font(20, .semibold))
                 .accessibilityLabel("もどる")
         }
         .padding(32)

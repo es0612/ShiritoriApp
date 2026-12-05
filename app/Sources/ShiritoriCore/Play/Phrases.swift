@@ -24,4 +24,20 @@ public enum Phrases {
     public static func best(_ count: Int) -> String { "さいこう \(count)かい" }
     /// おわりで最高記録を更新したとき
     public static let newRecord = "さいこう きろく！"
+
+    /// 言い返しと表示に使う読みの長さの上限。後ろの話し声などが混ざると、とても長い読みになるため（#16）
+    public static let readingLimit = 8
+    /// 上限を超えた読みは、先頭だけ残して「…」を付ける
+    public static func shortened(_ reading: String, limit: Int = readingLimit) -> String {
+        reading.count > limit ? String(reading.prefix(limit)) + "…" : reading
+    }
+    /// つながりの表示。長い読みが 1 つあっても、ほかの言葉まで小さくならないよう 1 語ずつ縮める
+    public static func chainDisplay(_ chain: [String]) -> String {
+        chain.map { shortened($0) }.joined(separator: " → ")
+    }
+    /// つながりの読み上げ（VoiceOver）。アプリの言葉と続けて読まれるので、前置きで区切る。
+    /// 長い読みは表示と同じ長さで切る。「…」は「てんてんてん」と読まれやすいので付けない
+    public static func chainAccessibility(_ chain: [String]) -> String {
+        "これまでの ことば、" + chain.map { String($0.prefix(readingLimit)) }.joined(separator: "、")
+    }
 }
