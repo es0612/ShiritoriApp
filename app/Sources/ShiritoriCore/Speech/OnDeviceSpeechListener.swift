@@ -140,7 +140,7 @@ public final class OnDeviceSpeechListener: SpeechListening {
                 }
             }
         }
-        // #11 の H1・H2 を判定するあいだは notice（ディスクに残る）で出していた。2026-12-05 に判定したので debug に戻す（CLAUDE.md §4）
+        // 仮説を確かめるときは notice に上げて端末に残す（CLAUDE.md §4）。普段は残さないため debug
         // 例: 「聞き取り終了: 理由=話し終わり 終わり方=最終結果 候補=[…]」。最終結果だったかは「終わり方」で分かる
         AppLog.speech.debug("聞き取り終了: \(endReason.text, privacy: .public) 候補=\(candidates, privacy: .public)")
         return candidates
