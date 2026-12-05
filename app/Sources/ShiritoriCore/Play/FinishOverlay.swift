@@ -42,6 +42,11 @@ struct FinishOverlay: View {
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.regularMaterial)
+        .overlay {
+            if viewModel.isNewRecord {
+                ConfettiView()
+            }
+        }
     }
 }
 
