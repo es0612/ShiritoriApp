@@ -11,6 +11,13 @@ struct TitleView: View {
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.5)
 
+            // 0 回の記録は出さない（まだ遊んでいないのと同じ）
+            if viewModel.bestRecord > 0 {
+                Text(Phrases.best(viewModel.bestRecord))
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .accessibilityLabel(Phrases.best(viewModel.bestRecord))
+            }
+
             Button {
                 Task { await viewModel.startTapped() }
             } label: {

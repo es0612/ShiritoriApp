@@ -6,4 +6,9 @@ struct PhrasesTests {
     @Test func countedUp_saysTheChainCount() {
         #expect(Phrases.countedUp(3) == "3かいめ！")
     }
+
+    @Test func best_and_newRecord() {
+        #expect(Phrases.best(5) == "さいこう 5かい")
+        #expect(Phrases.newRecord == "さいこう きろく！")
+    }
 }

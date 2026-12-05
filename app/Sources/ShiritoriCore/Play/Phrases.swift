@@ -20,4 +20,8 @@ public enum Phrases {
     public static let giveUp = "まいった！"
     public static let outOfWords = "ことばが なくなっちゃった！"
     public static func finished(_ count: Int) -> String { "\(count)かい つながったね！" }
+    /// タイトルに出す最高記録（設計書 §5.1）
+    public static func best(_ count: Int) -> String { "さいこう \(count)かい" }
+    /// おわりで最高記録を更新したとき
+    public static let newRecord = "さいこう きろく！"
 }

@@ -36,12 +36,17 @@ public final class PlayViewModel {
     public private(set) var listenFailures = 0
     /// 「ちがうよ」を押せるか。直前の聞き取りがあり、次のマイクをまだ押していないとき
     public private(set) var canUndo = false
+    /// 端末に残っている最高記録。タイトルに「さいこう ○かい」として出す（設計書 §5.1）
+    public private(set) var bestRecord: Int
+    /// いまのおわりで最高記録を更新したか。紙吹雪と「さいこう きろく！」を出す（設計書 §5.2-6）
+    public private(set) var isNewRecord = false
 
     private var session: ShiritoriSession
     private let bank: WordBank
     private let listener: any SpeechListening
     private let speaker: any SpeechSpeaking
     private let sound: any SoundPlaying
+    private let records: BestRecordStore
     private var random: AnyRandom
 
     /// 進行中の流れの世代。「ちがうよ」「おしまい」などで流れを打ち切るたびに増やす。
@@ -55,12 +60,15 @@ public final class PlayViewModel {
         listener: any SpeechListening,
         speaker: any SpeechSpeaking,
         sound: any SoundPlaying,
+        records: BestRecordStore,
         randomSource: any RandomNumberGenerator = SystemRandomNumberGenerator()
     ) {
         self.bank = bank
         self.listener = listener
         self.speaker = speaker
         self.sound = sound
+        self.records = records
+        self.bestRecord = records.best
         self.session = ShiritoriSession(bank: bank)
         self.random = AnyRandom(base: randomSource)
     }
@@ -88,12 +96,13 @@ public final class PlayViewModel {
         lastVerdict = nil
         canUndo = false
         listenFailures = 0
+        isNewRecord = false
         guard let first = session.start(using: &random) else {
             // 辞書が空。同梱の辞書では起きないが、落とさずに終える
             syncFromSession()
             await say(Phrases.outOfWords)
             guard isCurrent(flow) else { return }
-            setPhase(.finished)
+            finish()
             return
         }
         syncFromSession()
@@ -182,8 +191,7 @@ public final class PlayViewModel {
         }
         _ = beginFlow()
         speaker.stop()
-        canUndo = false
-        setPhase(.finished)
+        finish()
     }
 
     public func backToTitleTapped() {
@@ -210,12 +218,22 @@ public final class PlayViewModel {
         case .outOfWords:
             await say(Phrases.outOfWords)
             guard isCurrent(flow) else { return }
-            canUndo = false
-            setPhase(.finished)
+            finish()
             return
         }
         guard isCurrent(flow) else { return }
         setPhase(.waitingForChild)
+    }
+
+    /// おわりに入る道（「おしまい」・辞書切れ・辞書が空）は、すべてここを通す。記録を見落とさないため
+    private func finish() {
+        canUndo = false
+        isNewRecord = records.submit(chainCount)
+        bestRecord = records.best
+        if isNewRecord {
+            sound.play(.newRecord)
+        }
+        setPhase(.finished)
     }
 
     private func say(_ text: String) async {

@@ -1,3 +1,4 @@
+import Foundation
 #if DEBUG
 /// Xcode のプレビュー用。マイクも音も使わない部品で画面だけを確かめる。
 extension PlayViewModel {
@@ -6,7 +7,8 @@ extension PlayViewModel {
             bank: WordBank(words: ["りんご", "ごりら", "らっぱ"].map { Word(reading: $0) }),
             listener: PreviewListener(),
             speaker: PreviewSpeaker(),
-            sound: SilentSoundPlayer()
+            sound: SilentSoundPlayer(),
+            records: BestRecordStore(defaults: UserDefaults(suiteName: "preview")!)
         )
     }
 }
