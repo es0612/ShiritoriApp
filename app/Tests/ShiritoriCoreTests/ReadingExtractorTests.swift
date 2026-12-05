@@ -29,6 +29,12 @@ import Testing
     @Test(arguments: [
         ("チキンだよ", "ちきん"), ("りんごです", "りんご"), ("ゴリラだね", "ごりら"), ("ライオンだよね", "らいおん"),
         ("猫だよ", "ねこ"), ("らくだ", "らくだ"), ("からだ", "からだ"), ("です", "です"),
+        // 伸ばして言っても落とす（レビューの指摘）
+        ("チキンだよー", "ちきん"), ("ゴリラだねー", "ごりら"),
+        // 落とすと 1 文字しか残らないものは、言葉の一部とみなして落とさない（火種・子種。レビューの指摘）
+        ("ひだね", "ひだね"), ("こだね", "こだね"),
+        // 漢字の読みを上書きしたあとにも落とす
+        ("宝物だよ", "たからもの"),
     ])
     func reading_dropsSentenceEnding(text: String, expected: String) {
         #expect(ReadingExtractor.reading(of: text) == expected)
@@ -68,7 +74,10 @@ import Testing
     /// 2026-12-05 のログの候補そのまま（#24）
     @Test func best_skipsFillerCandidates() {
         #expect(ReadingExtractor.best(from: ["うううう", "ううう", "うう"], heads: ["う"]) == nil)
-        #expect(ReadingExtractor.best(from: ["うううう", "うさぎ"], heads: ["う"])?.reading == "うさぎ")
+        let best = ReadingExtractor.best(from: ["うううう", "うさぎ"], heads: ["う"])
+        #expect(best?.reading == "うさぎ")
+        // 飛ばしても順位は元の位置のまま（#11 の H1 の数え方を変えない）
+        #expect(best?.rank == 2)
     }
 
     @Test func best_dropsSentenceEndingOfFirstCandidate() {

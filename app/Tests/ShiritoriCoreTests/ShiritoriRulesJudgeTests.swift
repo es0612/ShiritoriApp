@@ -29,7 +29,7 @@ import Testing
     /// 同じ文字だけの読みは、つなぎ声とみなす。3 文字以上、または母音の 2 文字。
     /// 「もも」「ぱぱ」のような 2 文字の言葉は弾かない（辞書にない言葉も受け入れる、設計書 §5.3）
     @Test(arguments: [
-        ("うううう", true), ("ううう", true), ("うう", true), ("ああ", true), ("ままま", true), ("うううー", true),
+        ("うううう", true), ("ううう", true), ("うう", true), ("ああ", true), ("ままま", true), ("うううー", true), ("うーうー", true),
         ("もも", false), ("ぱぱ", false), ("ここ", false), ("う", false), ("うさぎ", false), ("うー", false),
     ])
     func isFiller(reading: String, expected: Bool) {

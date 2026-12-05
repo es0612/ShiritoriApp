@@ -55,10 +55,13 @@ public enum ReadingExtractor {
     /// 「だ」1 文字は入れない。「らくだ」「からだ」のように言葉の一部であることが多いため
     private static let sentenceEndings = ["だよね", "だよ", "だね", "です"]
 
-    /// 「チキンだよ」の「だよ」を落とす（#24）。落とすと何も残らないときは、そのまま返す
-    static func droppingSentenceEnding(_ reading: String) -> String {
-        for ending in sentenceEndings where reading.hasSuffix(ending) && reading.count > ending.count {
-            return String(reading.dropLast(ending.count))
+    /// 「チキンだよ」の「だよ」を落とす（#24）。「チキンだよー」と伸ばしても落とす。
+    /// 落とすと 1 文字以下しか残らないとき（「ひだね」＝火種）は、言葉の一部とみなしてそのまま返す
+    private static func droppingSentenceEnding(_ reading: String) -> String {
+        var trimmed = reading
+        while trimmed.last == "ー" { trimmed.removeLast() }
+        for ending in sentenceEndings where trimmed.hasSuffix(ending) && trimmed.count - ending.count >= 2 {
+            return String(trimmed.dropLast(ending.count))
         }
         return reading
     }
