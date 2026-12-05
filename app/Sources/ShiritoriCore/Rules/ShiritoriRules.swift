@@ -44,6 +44,18 @@ public enum ShiritoriRules {
         heads.contains { reading.hasPrefix($0) }
     }
 
+    /// 同じ文字だけでできた読み（「うううう」「ままま」）を、考え中のつなぎ声とみなす（#24）。
+    ///
+    /// 3 文字以上の繰り返しと、母音の 2 文字の繰り返し（「うう」「ああ」）が対象。
+    /// 「もも」「ぱぱ」「ここ」は言葉なので弾かない（辞書にない言葉も受け入れる、設計書 §5.3）。
+    /// 母音だけ 2 文字から見るのは、認識の候補に「うう」が並び、それが通ってしまうのを防ぐため。
+    public static func isFiller(_ reading: String) -> Bool {
+        let characters = reading.filter { $0 != "ー" }
+        guard let first = characters.first, characters.allSatisfy({ $0 == first }) else { return false }
+        if characters.count >= 3 { return true }
+        return characters.count == 2 && "あいうえお".contains(first)
+    }
+
     /// 「ん」で終わるか。「ごはんー」のように伸ばして言っても「ん」で終わる言葉として扱う。
     public static func endsWithN(_ reading: String) -> Bool {
         reading.last { $0 != "ー" } == "ん"
@@ -70,6 +82,8 @@ extension ShiritoriRules {
     /// 判定に辞書は使わない。アプリが知らない言葉を「間違い」にしないため。
     public static func judge(reading: String?, heads: [String], used: Set<String>) -> Verdict {
         guard let reading, Kana.isHiraganaWord(reading) else { return .unreadable }
+        // 考え中の声は言葉ではないので、「もういちど いってね」で言い直してもらう
+        if isFiller(reading) { return .unreadable }
         // 「ー」だけのように次の文字を決められない言葉は、受け入れると次の番が続けられない
         if !endsWithN(reading), nextHeads(after: reading).isEmpty { return .unreadable }
         guard starts(reading, withAnyOf: heads) else { return .wrongHead(expected: heads.first ?? "") }
