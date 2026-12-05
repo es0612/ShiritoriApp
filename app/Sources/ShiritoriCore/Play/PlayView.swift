@@ -38,14 +38,16 @@ struct PlayView: View {
         }
     }
 
-    /// 言葉のつながり（直近 3 つ）。子供の言葉を受けてアプリが続けたことを、親子が目で追えるようにする
+    /// 言葉のつながり（直近 3 つ）。子供の言葉を受けてアプリが続けたことを、親子が目で追えるようにする。
+    /// 長い読みは 1 語ずつ縮める（#16-2）。空のときは VoiceOver で空の要素にならないよう隠す（#16-3）
     private var chainRow: some View {
-        Text(viewModel.recentChain.joined(separator: " → "))
+        Text(Phrases.chainDisplay(viewModel.recentChain))
             .font(theme.font(22, .semibold))
             .foregroundStyle(theme.subText)
             .minimumScaleFactor(0.5)
             .lineLimit(1)
-            .accessibilityLabel(viewModel.recentChain.joined(separator: "、"))
+            .accessibilityLabel(Phrases.chainAccessibility(viewModel.recentChain))
+            .accessibilityHidden(viewModel.recentChain.isEmpty)
     }
 
     /// アプリの言葉。次に使う文字が分かるよう、最後の文字を強調する

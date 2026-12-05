@@ -52,6 +52,9 @@ public struct Theme: Equatable, Sendable {
 
     public static let candidates: [Theme] = [.standard, .sunny, .sky]
 
+    /// アプリで使う案。2026-12-05 にオーナーが確認ページで「ひだまり」を選んだ
+    public static let chosen: Theme = .sunny
+
     /// 名前から案を選ぶ。知らない名前は標準にする
     public static func named(_ name: String?) -> Theme {
         candidates.first { $0.name == name } ?? .standard

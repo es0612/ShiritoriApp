@@ -254,7 +254,9 @@ public final class PlayViewModel {
         case .endsWithN: reaction = Phrases.endsWithN
         case .alreadyUsed: reaction = Phrases.alreadyUsed
         }
-        return reading.map { Phrases.echoed($0, reaction) } ?? reaction
+        // 長い読みは言い返さない。後ろの話し声などが混ざった長い読みを言い返すと、その間マイクを押せないため（#16-1）
+        guard let reading, reading.count <= Phrases.readingLimit else { return reaction }
+        return Phrases.echoed(reading, reaction)
     }
 
     private func beginFlow() -> Int {

@@ -43,11 +43,15 @@ struct FinishOverlay: View {
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.regularMaterial)
-        .overlay {
-            if viewModel.isNewRecord {
-                ConfettiView()
+        .background {
+            ZStack {
+                Rectangle().fill(.regularMaterial)
+                // 文字とボタンの後ろに置く。「動きを減らす」で止まった紙が文字に重ならないように
+                if viewModel.isNewRecord {
+                    ConfettiView()
+                }
             }
+            .ignoresSafeArea()
         }
     }
 }

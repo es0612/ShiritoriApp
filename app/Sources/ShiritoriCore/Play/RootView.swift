@@ -10,7 +10,8 @@ public struct RootView: View {
         #if DEBUG
         // Simulator で画面を撮るときだけ（起動引数 -scene）。ScreenshotScene を参照
         if let scene = ScreenshotScene.current {
-            self.init(viewModel: scene.makeViewModel(), theme: Theme.named(UserDefaults.standard.string(forKey: "theme")))
+            let themeName = UserDefaults.standard.string(forKey: "theme")
+            self.init(viewModel: scene.makeViewModel(), theme: themeName.map(Theme.named) ?? .chosen)
             return
         }
         #endif
@@ -31,7 +32,7 @@ public struct RootView: View {
     }
 
     /// プレビューやテストで、偽物の部品を入れた状態を渡す
-    public init(viewModel: PlayViewModel, theme: Theme = .standard) {
+    public init(viewModel: PlayViewModel, theme: Theme = .chosen) {
         _viewModel = State(initialValue: viewModel)
         self.theme = theme
     }

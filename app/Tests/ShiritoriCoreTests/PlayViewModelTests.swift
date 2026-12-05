@@ -250,6 +250,22 @@ import Testing
         #expect(speaker.spoken.last == "くるま？ 「ご」から だよ")
     }
 
+    /// 後ろの話し声などで長い読みになったら、言い返さずにヒントだけ言う（1 往復を長くしない。#16-1）
+    @Test func echo_longReading_isNotEchoed() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ちょこれーとけーき"])]
+        await viewModel.micTapped()
+        #expect(viewModel.lastVerdict == .wrongHead(expected: "ご"))
+        #expect(speaker.spoken.last == Phrases.wrongHead("ご"))
+    }
+
+    @Test func echo_eightCharacterReading_isEchoed() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ちょこれーとけ"])]
+        await viewModel.micTapped()
+        #expect(speaker.spoken.last == Phrases.echoed("ちょこれーとけ", Phrases.wrongHead("ご")))
+    }
+
     @Test func mic_wrongHead_saysHintAndKeepsCount() async {
         let viewModel = await startedViewModel()
         listener.results = [.success(["ラッパ"])]
