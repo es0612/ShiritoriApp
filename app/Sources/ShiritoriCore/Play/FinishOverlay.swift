@@ -6,6 +6,12 @@ struct FinishOverlay: View {
 
     var body: some View {
         VStack(spacing: 28) {
+            if viewModel.isNewRecord {
+                Text(Phrases.newRecord)
+                    .font(.system(size: 32, weight: .heavy, design: .rounded))
+                    .accessibilityLabel(Phrases.newRecord)
+            }
+
             Text(Phrases.finished(viewModel.chainCount))
                 .font(.system(size: 36, weight: .heavy, design: .rounded))
                 .multilineTextAlignment(.center)
@@ -36,6 +42,11 @@ struct FinishOverlay: View {
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.regularMaterial)
+        .overlay {
+            if viewModel.isNewRecord {
+                ConfettiView()
+            }
+        }
     }
 }
 

@@ -1,20 +1,35 @@
+import Foundation
 import Testing
 @testable import ShiritoriCore
 
 /// あそぶ画面の状態。聞く・話すを偽物に差し替えて、操作の結果を外側から確かめる。
 @MainActor
-@Suite struct PlayViewModelTests {
+@Suite final class PlayViewModelTests {
     /// 最初の言葉が必ず「りんご」になる辞書（行き止まりでないのが「りんご」だけ）
     static let words = ["りんご", "ごま", "ごみ", "ごぼう", "ごりら", "ごむ", "らっぱ"]
 
     let listener = FakeListener()
     let speaker = FakeSpeaker()
+    let sound = FakeSoundPlayer()
+    /// テストごとの専用の保存先。終わりに消す（CLAUDE.md §5）
+    private let defaultsName = "PlayViewModelTests.\(UUID().uuidString)"
+    let records: BestRecordStore
+
+    init() {
+        records = BestRecordStore(defaults: UserDefaults(suiteName: defaultsName)!)
+    }
+
+    deinit {
+        UserDefaults(suiteName: defaultsName)?.removePersistentDomain(forName: defaultsName)
+    }
 
     private func makeViewModel(words: [String] = PlayViewModelTests.words) -> PlayViewModel {
         PlayViewModel(
             bank: WordBank(words: words.map { Word(reading: $0) }),
             listener: listener,
             speaker: speaker,
+            sound: sound,
+            records: records,
             randomSource: SeededGenerator(seed: 7)
         )
     }
@@ -68,6 +83,120 @@ import Testing
         let viewModel = await startedViewModel(words: [])
         #expect(viewModel.phase == .finished)
         #expect(speaker.spoken == [Phrases.outOfWords])
+    }
+
+    // MARK: - 効果音（M2 部分 A）
+
+    @Test func sound_accepted_playsCorrect() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ゴリラ"])]
+        await viewModel.micTapped()
+        #expect(sound.played == [.correct])
+    }
+
+    @Test func sound_wrongHead_playsRetry() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ラッパ"])]
+        await viewModel.micTapped()
+        #expect(sound.played == [.retry])
+    }
+
+    @Test func sound_unreadable_playsRetry() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success([])]
+        await viewModel.micTapped()
+        #expect(sound.played == [.retry])
+    }
+
+    /// 聞き取りを始められなかったのは子供のせいではないので、言い直しの音は鳴らさない
+    @Test func sound_listenFailure_playsNothing() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.failure(FakeListener.Failure())]
+        await viewModel.micTapped()
+        #expect(sound.played.isEmpty)
+    }
+
+    @Test func sound_undo_playsNothing() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ゴリラ"])]
+        await viewModel.micTapped()
+        viewModel.undoTapped()
+        #expect(sound.played == [.correct])
+    }
+
+    // MARK: - 最高記録（M2 部分 A）
+
+    /// 次の文字で始まる言葉を言って、正解にする。言葉は回ごとに変える（同じ言葉は「もう いった」になるため）
+    private func acceptWords(_ count: Int, in viewModel: PlayViewModel) async {
+        let tails = ["いと", "かさ", "のり", "えび", "たこ"]
+        for index in 0..<count {
+            let before = viewModel.chainCount
+            listener.results = [.success([viewModel.headLabel + tails[index]])]
+            await viewModel.micTapped()
+            #expect(viewModel.chainCount == before + 1, "\(index + 1) 語目が正解にならなかった")
+        }
+    }
+
+    @Test func record_firstFinishWithChain_isNewRecord() async {
+        let viewModel = await startedViewModel()
+        await acceptWords(1, in: viewModel)
+        viewModel.finishTapped()
+        #expect(viewModel.isNewRecord)
+        #expect(viewModel.bestRecord == 1)
+        #expect(sound.played.last == .newRecord)
+    }
+
+    @Test func record_finishWithZero_isNotNewRecord() async {
+        let viewModel = await startedViewModel()
+        viewModel.finishTapped()
+        #expect(!viewModel.isNewRecord)
+        #expect(viewModel.bestRecord == 0)
+        #expect(!sound.played.contains(.newRecord))
+    }
+
+    /// 2 周目: 更新のあと「もういっかい」で届かずに終えたら、更新の表示が残らない。3 周目で超えたら、また出る
+    @Test func record_secondRoundBelowBest_isNotNewRecord() async {
+        let viewModel = await startedViewModel()
+        await acceptWords(2, in: viewModel)
+        viewModel.finishTapped()
+        #expect(viewModel.isNewRecord)
+        #expect(viewModel.bestRecord == 2)
+
+        await viewModel.startTapped()
+        await acceptWords(1, in: viewModel)
+        viewModel.finishTapped()
+        #expect(!viewModel.isNewRecord)
+        #expect(viewModel.bestRecord == 2)
+
+        await viewModel.startTapped()
+        await acceptWords(3, in: viewModel)
+        viewModel.finishTapped()
+        #expect(viewModel.isNewRecord)
+        #expect(viewModel.bestRecord == 3)
+        #expect(sound.played.filter { $0 == .newRecord }.count == 2)
+    }
+
+    @Test func record_outOfWords_savesRecord() async {
+        // 辞書が「りんご」だけ。子供が「ごま」で続けると、アプリは言葉が無くなって終わる
+        let viewModel = await startedViewModel(words: ["りんご"])
+        listener.results = [.success(["ごま"])]
+        await viewModel.micTapped()
+        #expect(viewModel.phase == .finished)
+        #expect(viewModel.isNewRecord)
+        #expect(records.best == 1)
+    }
+
+    @Test func record_startTapped_clearsNewRecord() async {
+        let viewModel = await startedViewModel()
+        await acceptWords(1, in: viewModel)
+        viewModel.finishTapped()
+        await viewModel.startTapped()
+        #expect(!viewModel.isNewRecord)
+    }
+
+    @Test func record_bestRecord_isReadAtInit() {
+        records.submit(7)
+        #expect(makeViewModel().bestRecord == 7)
     }
 
     // MARK: - 子供の番

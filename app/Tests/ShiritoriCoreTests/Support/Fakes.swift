@@ -81,3 +81,13 @@ final class FakeSpeaker: SpeechSpeaking {
         while !isHolding { await Task.yield() }
     }
 }
+
+/// テスト用の効果音。鳴らした効果音を記録するだけで、音は出さない。
+@MainActor
+final class FakeSoundPlayer: SoundPlaying {
+    private(set) var played: [SoundEffect] = []
+
+    func play(_ effect: SoundEffect) {
+        played.append(effect)
+    }
+}
