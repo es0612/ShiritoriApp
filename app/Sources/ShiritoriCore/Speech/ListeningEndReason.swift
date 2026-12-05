@@ -56,7 +56,11 @@ public struct ListeningEndReason: Sendable {
         ending = .error(failure)
     }
 
+    /// 録音を止めたのに最終結果が来なかったとき。録音を止めるのは話し終わりの判定なので、
+    /// `detectorFinished` の後でしか呼ばれない（今の呼び出し順。#16-6）。前に呼ぶと「理由=なし 終わり方=打ち切り」という
+    /// 起こりえない組み合わせになり、H2 の数を狂わせるので、開発中に気づけるよう assert で止める
     public mutating func timedOut() {
+        assert(stopper != .none, "timedOut() は detectorFinished(_:) の後に呼ぶ")
         ending = .timedOut
     }
 }
