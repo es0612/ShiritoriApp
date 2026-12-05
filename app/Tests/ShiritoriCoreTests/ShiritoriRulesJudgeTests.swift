@@ -20,6 +20,22 @@ import Testing
         #expect(judge("ー") == .unreadable)
     }
 
+    /// 考え中の「うー」が「うううう」と聞き取られて、言葉として通った（#24。2026-12-05 のログ）
+    @Test func unreadable_whenOnlyFillerVoice() {
+        #expect(judge("ごごご") == .unreadable)
+        #expect(ShiritoriRules.judge(reading: "うううう", heads: ["う"], used: []) == .unreadable)
+    }
+
+    /// 同じ文字だけの読みは、つなぎ声とみなす。3 文字以上、または母音の 2 文字。
+    /// 「もも」「ぱぱ」のような 2 文字の言葉は弾かない（辞書にない言葉も受け入れる、設計書 §5.3）
+    @Test(arguments: [
+        ("うううう", true), ("ううう", true), ("うう", true), ("ああ", true), ("ままま", true), ("うううー", true),
+        ("もも", false), ("ぱぱ", false), ("ここ", false), ("う", false), ("うさぎ", false), ("うー", false),
+    ])
+    func isFiller(reading: String, expected: Bool) {
+        #expect(ShiritoriRules.isFiller(reading) == expected)
+    }
+
     @Test func wrongHead_reportsTheHeadToUse() {
         #expect(judge("らっぱ") == .wrongHead(expected: "ご"))
     }

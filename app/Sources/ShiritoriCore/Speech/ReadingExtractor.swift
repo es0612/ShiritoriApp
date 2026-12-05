@@ -19,7 +19,7 @@ public enum ReadingExtractor {
     /// 漢字・カタカナまじりの文字列を読み（ひらがな）にする。ひらがなにできなければ nil。
     public static func reading(of text: String) -> String? {
         let normalized = Kana.normalize(text)
-        if Kana.isHiraganaWord(normalized) { return normalized }
+        if Kana.isHiraganaWord(normalized) { return droppingSentenceEnding(normalized) }
         // 英字や数字が混ざった結果は読めないものとして扱う。
         // 下のローマ字 → ひらがな変換は「ABC」を「あぶく」にしてしまうので、先に弾く
         guard !normalized.isEmpty, normalized.unicodeScalars.allSatisfy(isKanaOrKanji) else { return nil }
@@ -48,7 +48,19 @@ public enum ReadingExtractor {
                 return nil
             }
         }
-        return Kana.isHiraganaWord(result) ? result : nil
+        return Kana.isHiraganaWord(result) ? droppingSentenceEnding(result) : nil
+    }
+
+    /// 子供が言葉のあとに付けがちな文末。長いものから順に見る（「だよね」を「だよ」より先に）。
+    /// 「だ」1 文字は入れない。「らくだ」「からだ」のように言葉の一部であることが多いため
+    private static let sentenceEndings = ["だよね", "だよ", "だね", "です"]
+
+    /// 「チキンだよ」の「だよ」を落とす（#24）。落とすと何も残らないときは、そのまま返す
+    static func droppingSentenceEnding(_ reading: String) -> String {
+        for ending in sentenceEndings where reading.hasSuffix(ending) && reading.count > ending.count {
+            return String(reading.dropLast(ending.count))
+        }
+        return reading
     }
 
     private static func isKanaOrKanji(_ scalar: Unicode.Scalar) -> Bool {
@@ -66,9 +78,10 @@ public enum ReadingExtractor {
     /// 当てはまる候補が無ければ、読みが取れた最初の候補を返す（「○から だよ」と伝えるため）。
     /// `rank` は採った候補が `candidates` の何番目か（1 始まり）。#11 の H1 を数えるために記録へ出す。
     public static func best(from candidates: [String], heads: [String]) -> (heard: String, reading: String, rank: Int)? {
+        // 考え中の声（「うううう」）は採らない。後ろの候補に言葉があれば、そちらを使う
         let readable = candidates.enumerated().compactMap { index, candidate in
             reading(of: candidate).map { (heard: candidate, reading: $0, rank: index + 1) }
-        }
+        }.filter { !ShiritoriRules.isFiller($0.reading) }
         return readable.first { ShiritoriRules.starts($0.reading, withAnyOf: heads) } ?? readable.first
     }
 }

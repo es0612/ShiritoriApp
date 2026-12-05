@@ -24,6 +24,16 @@ import Testing
         #expect(ReadingExtractor.reading(of: text) == expected)
     }
 
+    /// 文末の「だよ」などを落とす。「チキンだよ」を「ちきんだよ」として採り、「よ」から続けてしまった（#24）。
+    /// 「だ」1 文字は落とさない（「らくだ」「からだ」は言葉の一部）
+    @Test(arguments: [
+        ("チキンだよ", "ちきん"), ("りんごです", "りんご"), ("ゴリラだね", "ごりら"), ("ライオンだよね", "らいおん"),
+        ("猫だよ", "ねこ"), ("らくだ", "らくだ"), ("からだ", "からだ"), ("です", "です"),
+    ])
+    func reading_dropsSentenceEnding(text: String, expected: String) {
+        #expect(ReadingExtractor.reading(of: text) == expected)
+    }
+
     @Test func reading_keepsLongVowelMarkInKanaPartOfMixedWord() {
         // かなの部分はそのまま使う（ローマ字経由にすると「ー」が母音に化ける）
         #expect(ReadingExtractor.reading(of: "コーヒー牛乳") == "こーひーぎゅうにゅう")
@@ -54,6 +64,18 @@ import Testing
     }
 
     // 何番目の候補を採ったか（#11 の H1: ヒントに引っぱられて第1候補以外を採っていないか、を数える）
+
+    /// 2026-12-05 のログの候補そのまま（#24）
+    @Test func best_skipsFillerCandidates() {
+        #expect(ReadingExtractor.best(from: ["うううう", "ううう", "うう"], heads: ["う"]) == nil)
+        #expect(ReadingExtractor.best(from: ["うううう", "うさぎ"], heads: ["う"])?.reading == "うさぎ")
+    }
+
+    @Test func best_dropsSentenceEndingOfFirstCandidate() {
+        let best = ReadingExtractor.best(from: ["チキンだよ", "チキンだ", "チキン"], heads: ["ち"])
+        #expect(best?.reading == "ちきん")
+        #expect(best?.rank == 1)
+    }
 
     @Test func best_rank_firstCandidate_is1() {
         #expect(ReadingExtractor.best(from: ["ごま", "車"], heads: ["ご"])?.rank == 1)
