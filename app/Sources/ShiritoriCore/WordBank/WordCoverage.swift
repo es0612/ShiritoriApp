@@ -12,7 +12,10 @@ public enum WordCoverage {
     ).map(String.init)
 
     /// 下限の例外（文字 → 理由）。子供が知っている言葉で 5 語に届かない文字だけを、理由を添えて置く
-    public static let exemptions: [String: String] = [:]
+    public static let exemptions: [String: String] = [
+        // 2026-12-05 オーナー承認の辞書（869 語）で 4 語。5 語目に、4〜8 歳が知っている名詞が見つからなかった
+        "ぜ": "ぜりー・ぜろ・ぜんまい・ぜんざい の 4 語まで",
+    ]
 
     /// 例外を除いて、下限に届かない文字と、その語数を返す
     public static func shortfalls(in words: [Word], minimum: Int) -> [String: Int] {
