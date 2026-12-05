@@ -140,9 +140,9 @@ public final class OnDeviceSpeechListener: SpeechListening {
                 }
             }
         }
-        // notice はディスクに残る。info はメモリにしか置かれず、溢れると消えることがある（最終レビューの指摘）
+        // 仮説を確かめるときは notice に上げて端末に残す（CLAUDE.md §4）。普段は残さないため debug
         // 例: 「聞き取り終了: 理由=話し終わり 終わり方=最終結果 候補=[…]」。最終結果だったかは「終わり方」で分かる
-        AppLog.speech.notice("聞き取り終了: \(endReason.text, privacy: .public) 候補=\(candidates, privacy: .public)")
+        AppLog.speech.debug("聞き取り終了: \(endReason.text, privacy: .public) 候補=\(candidates, privacy: .public)")
         return candidates
     }
 
