@@ -329,7 +329,7 @@ docs/archive/2025/                      旧資料
   @Test func best_returnsNilWhenNothingReadable() { #expect(ReadingExtractor.best(from: [], heads: ["ご"]) == nil); #expect(ReadingExtractor.best(from: ["ABC"], heads: ["ご"]) == nil) }
   ```
 - [ ] **Step 2: 失敗確認**
-- [ ] **Step 3: 実装する** — `Kana.normalize` したあと、すでに `isHiraganaWord` ならそれを返す。そうでなければ `CFStringTokenizer`（単位は単語、ロケール `ja`）で各トークンの `kCFStringTokenizerAttributeLatinTranscription` を取り、`kCFStringTransformLatinHiragana` でひらがなにしてつなぐ。結果が `isHiraganaWord` でなければ nil。手本は `git show origin/spike/speech-compare:app/ShiritoriApp/Spike/SpeechEngines.swift` の `SpikeKana.reading`。
+- [ ] **Step 3: 実装する** — `Kana.normalize` したあと、すでに `isHiraganaWord` ならそれを返す。そうでなければ `CFStringTokenizer`（単位は単語、ロケール `ja`）で各トークンの `kCFStringTokenizerAttributeLatinTranscription` を取り、`kCFStringTransformLatinHiragana` でひらがなにしてつなぐ。結果が `isHiraganaWord` でなければ nil。手本は `git show spike-speech-compare:app/ShiritoriApp/Spike/SpeechEngines.swift` の `SpikeKana.reading`。
 - [ ] **Step 4: 成功確認**（`swift test` は macOS で走る。読みが実機と違うケースが出たら、そのケースを残したまま報告する） / **Step 5: コミット**
 
 ### Task 8: 聞く・話す（`Speech/` の残り）
@@ -377,7 +377,7 @@ docs/archive/2025/                      旧資料
   - `listen`: `AVAudioSession` を `.playAndRecord`（mode `.default`、options `.defaultToSpeaker`）にする。`SFSpeechAudioBufferRecognitionRequest` に `requiresOnDeviceRecognition = true`、`shouldReportPartialResults = true`、`addsPunctuation = false`、`contextualStrings = hints`。`AVAudioEngine` の入力に tap を付けてバッファを渡す。途中結果を `EndOfSpeechDetector` に渡し、0.1秒おきに `shouldFinish` を見て、true になったら `endAudio()`。最終結果の `transcriptions.map(\.formattedString)` を返す。終わるとき（成功・失敗・キャンセルのどれでも）必ず tap を外し、エンジンを止める。継続（continuation）の再開は1回だけ。
   - iOS 以外（`swift test` を回す macOS）でもコンパイルが通るよう、`AVAudioSession` を使う箇所は `#if os(iOS)` で囲む。
   - `Sendable` を満たすために `actor` にしてよい（プロトコルのメソッドは `async` なので呼び出し側は変わらない）。
-  - 手本は `origin/spike/speech-compare` の `SpeechEngines.swift`（`legacy(url:hints:onDevice:)`）。あちらはファイル入力なので、マイク入力の部分は新しく書く。
+  - 手本は タグ `spike-speech-compare`（元の `spike/speech-compare` ブランチ）の `SpeechEngines.swift`（`legacy(url:hints:onDevice:)`）。あちらはファイル入力なので、マイク入力の部分は新しく書く。
 - [ ] **Step 4: `SystemSpeaker` を実装する** — `AVSpeechSynthesizer`、`AVSpeechUtterance(string:)` の voice は `ja-JP`、`rate` は `AVSpeechUtteranceDefaultSpeechRate * 0.9`。`AVSpeechSynthesizerDelegate` の `didFinish` と `didCancel` で `speak` の待ちを解く。`stop()` は `stopSpeaking(at: .immediate)`。
 - [ ] **Step 5: ビルドを確かめる** — `swift test`（全件成功）と Global Constraints のビルドコマンド。ビルドログの warning を `grep -i 'deprecated'` で見て、`SFSpeech` に関するものがあれば報告する（spec §12）。
 - [ ] **Step 6: コミット**
@@ -464,6 +464,6 @@ docs/archive/2025/                      旧資料
 - [x] **Step 1: 全体を確かめる**（2026-11-28 に main で `swift test` 84 件成功を再確認。Archive は Xcode Cloud のビルド 45・46 の成功で確認） — `swift test`（全件成功。件数を記録）、ビルドと Archive のコマンド成功、`git diff origin/main --stat` で意図しないファイルが無いこと。
 - [x] **Step 2: PR を作る**（#10、2026-11-24 マージ） — ブランチ `feat/m1-talk-loop`。本文は「何をしたか／確かめたこと／未確認（子供の声・話し終わり検知・読みの誤判定）／副作用（main に入ると Default がビルドを作る）」。issue を閉じるキーワードは書かない。
 - [x] **Step 3: マージしてクラウドのビルドを読む**（2026-11-28 に ASC で確認: `Default` のビルド 45 はグループに入らず、同じコミットを `spike/m1-talk-loop` で push したビルド 46 が `shinya` で「テスト中」。オーナーの選択で `Default` にポストアクションを追加済み） — マージはオーナーの承認を得てから。`gh pr view <N> --json state,mergedAt` で `MERGED` を確かめる。ASC の Xcode Cloud（Chrome）でビルドの成功と、TestFlight でそのビルドがグループ `shinya` に入り「テスト中」になっていることを読む。入っていなければ、`Default` に「TestFlight 内部テスト」のポストアクションを足す案を選択式でオーナーに確認する（勝手に設定を変えない）。
-- [ ] **Step 4: 【人の判断】オーナーに渡す**（2026-11-28: 子供が遊んだ（回数は未確認。ASC のセッション数は 1）。「往復はだいたい続いた」が、物差しの数字は未記録。記録の受け皿は #11） — ビルド番号と、記録してほしい物差し（spec §9）を伝える: 手助けなしで続いた回数（目標10）、「ちがうよ」の数、「きこえなかった」の数、「いいなおし」の数。あわせて「話し終わりの検知は合っていたか」「読みの間違いで困った言葉」を聞く。
-- [ ] **Step 5: 結果を受けて決める** — 聞き取り方式（spec §5.5）と認識エンジン（spec §4）を確定し、spec の該当箇所と §12 の表を更新する。目標に届かなければ、M2 に進まずに差し替えを先に計画する。
-- [ ] **Step 6: 片付け**（2026-11-28: オーナーに確認済み。`spike/speech-compare` は、Step 5 で #11 の数字から §4 の認識エンジンが決まるまで残す。設計書 §10） — 差し替えない場合は Step 5 の直後に削除する。差し替える場合は、試作 b1ad20d を手本にした移植が main に入った後に削除する。
+- [x] **Step 4: 【人の判断】オーナーに渡す**（2026-11-28: 子供が遊んだ（回数は未確認。ASC のセッション数は 1）。「往復はだいたい続いた」が、物差しの数字は未記録。記録の受け皿は #11。→ 11-28 のスクショで 1 行（続いた 6・ちがうよ 0・きこえなかった 1）、12-05 にビルド 51 のログで H1・H2 を判定） — ビルド番号と、記録してほしい物差し（spec §9）を伝える: 手助けなしで続いた回数（目標10）、「ちがうよ」の数、「きこえなかった」の数、「いいなおし」の数。あわせて「話し終わりの検知は合っていたか」「読みの間違いで困った言葉」を聞く。
+- [x] **Step 5: 結果を受けて決める**（2026-11-28 にオーナーが「認識エンジンは差し替えず、しりとりらしさを先に直す（M1.5）」を選択。2026-12-05 に H1・H2 の判定の後で M2 へ進むと決めた。2026-12-08 に spec §4・§5.5・§12 を更新） — 聞き取り方式（spec §5.5）と認識エンジン（spec §4）を確定し、spec の該当箇所と §12 の表を更新する。目標に届かなければ、M2 に進まずに差し替えを先に計画する。
+- [x] **Step 6: 片付け**（2026-11-28: オーナーに確認済み。`spike/speech-compare` は、Step 5 で #11 の数字から §4 の認識エンジンが決まるまで残す。設計書 §10。→ 2026-12-08 にオーナーの選択で、タグ `spike-speech-compare` を付けてからローカルと GitHub のブランチを削除） — 差し替えない場合は Step 5 の直後に削除する。差し替える場合は、試作 b1ad20d を手本にした移植が main に入った後に削除する。
