@@ -133,6 +133,7 @@
 ## 7. ビルド・配信の確認
 
 - **Release の Archive も通す:** 配信の前に、Debug のテストだけでなく Release の Archive も 1 回通します。`#Preview` からデバッグ専用の部品（`PlayViewModel.preview` など）を参照していると、Archive だけが失敗します（7fe2c1e）。プレビューは `#if DEBUG` で囲みます。
+- **UI テストを CLI で回すときは一時スキームで:** 共有のスキーム `ShiritoriApp` にはテストの設定が無く、`xcodebuild test` は `not currently configured for the test action` で止まります。`app/ShiritoriApp.xcodeproj/xcuserdata/<ユーザー>.xcuserdatad/xcschemes/` （`.gitignore` 済み）に、UI テストのターゲット `ShiritoriAppUITests`（`D5C702A32E20C96700ABDA56`）を指すスキームを一時的に置いて回し、終わったら消します（2026-12-08、#16 の VoiceOver の確認）。撮影用の場面（`-scene`）は偽物の聞き手なので、聞き取りや音の重なりはこの方法では確かめられません。
 - **OS に依存する部分は実機まで `validating`:** マイク・音声認識・読み上げは、ユニットテストでは偽物に差し替えています。実機で確かめるまでは状態を `validating` と書き、「動く」とは書きません。実機確認は、最初の 1 語で聞き取りと発話が動くかを確かめるところから始めます。
 - **必須理由 API は申告する:** 起動からの経過時間（`systemUptime`）や `UserDefaults` など、使い道の申告が要る API を使うときは、`app/ShiritoriApp/PrivacyInfo.xcprivacy` に理由コードを書きます（起動からの経過時間は `35F9.1`、`UserDefaults` は `CA92.1`）。申告がないと ITMS-91053 の警告メールが届きます（Apple の文書による。このアプリでは、マニフェストのなかったビルド 42〜50 にも届かなかった〔2026-12-05 に開発用メールで確認〕。審査に出したときの扱いは未確認）。API を足す PR では、Release の Archive の `.app` にマニフェストが入っているかを確かめます。
 - **ビルドの成否はコミット status、TestFlight への到着は ASC で確かめる:** Xcode Cloud のビルドの成否は、ASC にログインしなくても GitHub のコミット status（`gh api repos/es0612/ShiritoriApp/commits/<sha>/status` の `ShiritoriApp | Default`）で読めます。ただし、TestFlight に届いたか（ビルド番号）と警告メールの有無は、ASC か開発用のメールでしか確かめられません。確かめるまでは `validating` と書き、「配信済み」とは書きません。
