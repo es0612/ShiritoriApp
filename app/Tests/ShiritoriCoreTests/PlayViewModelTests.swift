@@ -194,6 +194,44 @@ import Testing
         #expect(!viewModel.isNewRecord)
     }
 
+    /// 「おしまい」を押さずに閉じても、次のマイクで確定した正解は残る（#39）
+    @Test func record_confirmedAnswers_areSavedWithoutFinish() async {
+        let viewModel = await startedViewModel()
+        await acceptWords(2, in: viewModel)
+        // 2 語目はまだ「ちがうよ」で取り消せるので、確定は 1 語目まで
+        #expect(records.best == 1)
+        listener.results = [.success([])]
+        await viewModel.micTapped()
+        #expect(records.best == 2)
+        #expect(viewModel.phase == .waitingForChild)
+    }
+
+    /// 「ちがうよ」で取り消した正解は、記録に入らない
+    @Test func record_undoneAnswer_isNotSaved() async {
+        let viewModel = await startedViewModel()
+        await acceptWords(1, in: viewModel)
+        viewModel.undoTapped()
+        listener.results = [.success([])]
+        await viewModel.micTapped()
+        #expect(records.best == 0)
+    }
+
+    /// 途中で記録を保存していても、おわりの「さいこう きろく！」は始めたときの記録と比べて出す。
+    /// 最後のマイクがまちがいだと、おわりの時点ではもう保存済みになっている
+    @Test func record_finishAfterWrongAnswer_isStillNewRecord() async {
+        let viewModel = await startedViewModel()
+        await acceptWords(2, in: viewModel)
+        // 「ぬ」で終わる言葉は辞書に無いので、次の文字が「ぬ」になることはない（必ずまちがいになる）
+        listener.results = [.success(["ぬいぐるみ"])]
+        await viewModel.micTapped()
+        #expect(viewModel.lastVerdict != .accepted)
+        #expect(records.best == 2)
+        viewModel.finishTapped()
+        #expect(viewModel.isNewRecord)
+        #expect(viewModel.bestRecord == 2)
+        #expect(sound.played.filter { $0 == .newRecord }.count == 1)
+    }
+
     @Test func record_bestRecord_isReadAtInit() {
         records.submit(7)
         #expect(makeViewModel().bestRecord == 7)
