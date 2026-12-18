@@ -40,6 +40,9 @@ public final class PlayViewModel {
     public private(set) var bestRecord: Int
     /// いまのおわりで最高記録を更新したか。紙吹雪と「さいこう きろく！」を出す（設計書 §5.2-6）
     public private(set) var isNewRecord = false
+    /// この回を始めたときの最高記録。記録はあそびの途中でも保存するので（#39）、
+    /// 「さいこう きろく！」を出すかは、保存の結果ではなくこの値と比べて決める
+    private var bestAtStart: Int
 
     private var session: ShiritoriSession
     private let bank: WordBank
@@ -69,6 +72,7 @@ public final class PlayViewModel {
         self.sound = sound
         self.records = records
         self.bestRecord = records.best
+        self.bestAtStart = records.best
         self.session = ShiritoriSession(bank: bank)
         self.random = AnyRandom(base: randomSource)
     }
@@ -97,6 +101,7 @@ public final class PlayViewModel {
         canUndo = false
         listenFailures = 0
         isNewRecord = false
+        bestAtStart = records.best
         guard let first = session.start(using: &random) else {
             // 辞書が空。同梱の辞書では起きないが、落とさずに終える
             syncFromSession()
@@ -116,6 +121,10 @@ public final class PlayViewModel {
         guard phase == .waitingForChild else { return }
         let flow = beginFlow()
         canUndo = false
+        // 次のマイクを押したら、直前の正解はもう「ちがうよ」で取り消せない。ここで記録に残す。
+        // 「おしまい」を押さずにアプリを閉じた回も、確定した分は最高記録に残るようにするため（#39）。
+        // 取り消せるうちに保存すると、聞き間違いの正解まで記録に入る
+        records.submit(chainCount)
         setPhase(.listening)
 
         let heads = session.heads
@@ -228,7 +237,8 @@ public final class PlayViewModel {
     /// おわりに入る道（「おしまい」・辞書切れ・辞書が空）は、すべてここを通す。記録を見落とさないため
     private func finish() {
         canUndo = false
-        isNewRecord = records.submit(chainCount)
+        records.submit(chainCount)
+        isNewRecord = chainCount > 0 && chainCount > bestAtStart
         bestRecord = records.best
         if isNewRecord {
             sound.play(.newRecord)
