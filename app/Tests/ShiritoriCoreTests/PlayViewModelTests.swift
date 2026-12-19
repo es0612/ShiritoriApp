@@ -436,6 +436,16 @@ import Testing
         #expect(viewModel.recentChain == ["らっぱ", "ぱご", viewModel.appWord?.reading ?? ""])
     }
 
+    /// おわりの画面に並べるため、直近 3 つに切らずに全部持つ
+    @Test func chain_keepsAllWordsOfTheRound() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ゴリラ"])]
+        await viewModel.micTapped()
+        listener.results = [.success(["ぱご"])]
+        await viewModel.micTapped()
+        #expect(viewModel.chain == ["りんご", "ごりら", "らっぱ", "ぱご", viewModel.appWord?.reading ?? ""])
+    }
+
     @Test func recentChain_undo_removesChildWordAndReply() async {
         let viewModel = await startedViewModel()
         listener.results = [.success(["ゴリラ"])]
@@ -450,6 +460,15 @@ import Testing
         await viewModel.micTapped()
         await viewModel.micTapped()
         #expect(viewModel.recentChain == [viewModel.appWord?.reading ?? ""])
+    }
+
+    /// 「まいった！」で新しく始めたら、おわりの画面に並べるつながりも空から数え直す
+    @Test func chain_afterGiveUp_startsOver() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ゴリラ"]), .success(["ぱせり"])]
+        await viewModel.micTapped()
+        await viewModel.micTapped()
+        #expect(viewModel.chain == [viewModel.appWord?.reading ?? ""])
     }
 
     // MARK: - ちがうよ

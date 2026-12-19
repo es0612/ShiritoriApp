@@ -2,6 +2,8 @@ import SwiftUI
 
 /// あそぶ画面（設計書 §5.1）。M1 では見た目を作り込まず、文字とボタンだけ。
 struct PlayView: View {
+    /// あそぶ画面に並べる、手前の言葉の枚数（入りきらなければ減らす）
+    private static let visibleHistory = 3
     let viewModel: PlayViewModel
     @Environment(\.theme) private var theme
 
@@ -25,11 +27,21 @@ struct PlayView: View {
 
     private var header: some View {
         HStack {
-            Text("⭐ \(viewModel.chainCount)かい つながった")
-                .font(theme.font(22, .bold))
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-                .accessibilityLabel("\(viewModel.chainCount)かい つながった")
+            // 回数は数字を大きく。絵文字（⭐）は使わず、アプリの色の札にする
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(viewModel.chainCount)")
+                    .font(theme.font(30, .heavy))
+                Text("かい つながった")
+                    .font(theme.font(18, .bold))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(theme.accent))
+            .minimumScaleFactor(0.5)
+            .lineLimit(1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(viewModel.chainCount)かい つながった")
             Spacer()
             Button("おしまい") { viewModel.finishTapped() }
                 .font(theme.font(20, .semibold))
@@ -38,26 +50,37 @@ struct PlayView: View {
         }
     }
 
-    /// 言葉のつながり（直近 3 つ）。子供の言葉を受けてアプリが続けたことを、親子が目で追えるようにする。
-    /// 長い読みは 1 語ずつ縮める（#16-2）。空のときは VoiceOver で空の要素にならないよう隠す（#16-3）
+    /// 言葉のつながり（いまの言葉の手前の 3 つ）をカードで並べる。つなぎの文字は同じ色の丸で結び、
+    /// 字が読めない子でも「つながった」が目で分かるようにする。長い読みは 1 語ずつ縮める（#16-2）。
+    /// 最後のカードのおしりの丸は、下に大きく出す今の言葉へ続く
     private var chainRow: some View {
-        Text(Phrases.chainDisplay(viewModel.recentChain))
-            .font(theme.font(22, .semibold))
-            .foregroundStyle(theme.subText)
-            .minimumScaleFactor(0.5)
-            .lineLimit(1)
-            .accessibilityLabel(Phrases.chainAccessibility(viewModel.recentChain))
-            .accessibilityHidden(viewModel.recentChain.isEmpty)
+        // 手前の言葉が 3 つ以下なら左端は最初の言葉。それより多いと、左端も画面の外の言葉とつながっている
+        ChainCardsView(words: Array(viewModel.chain.dropLast().suffix(Self.visibleHistory)), size: 22, continues: true,
+                       startsChain: viewModel.chain.count <= Self.visibleHistory + 1, limit: 6)
+            .frame(minHeight: 48)
     }
 
     /// アプリの言葉。次に使う文字が分かるよう、最後の文字を強調する
     private var appWord: some View {
         let reading = viewModel.appWord?.reading ?? ""
-        return (Text(String(reading.dropLast())) + Text(String(reading.suffix(1))).foregroundStyle(.tint))
-            .font(theme.font(64, .heavy))
-            .minimumScaleFactor(0.3)
-            .lineLimit(1)
-            .accessibilityLabel(reading)
+        // あたまの字は、上のカードのおしりと同じオレンジの丸で囲み、つながりを続ける。
+        // 次に使う字（末尾の「ー」は飛ばした字）はオレンジの文字にして、丸（つないだ字）と見分ける
+        let parts = ChainCardText.split(reading, isFirst: viewModel.chain.count <= 1, isLast: false)
+        let size: CGFloat = 64
+        return HStack(spacing: 2) {
+            if let head = parts.head {
+                Text(head)
+                    .foregroundStyle(.white)
+                    .frame(minWidth: size * 1.3, minHeight: size * 1.3)
+                    .background(Circle().fill(theme.accent))
+            }
+            Text(parts.body) + Text(parts.tail ?? "").foregroundStyle(theme.accent) + Text(parts.trailer)
+        }
+        .font(theme.font(size, .heavy))
+        .minimumScaleFactor(0.3)
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(reading)
     }
 
     private var micButton: some View {

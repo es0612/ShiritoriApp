@@ -23,10 +23,6 @@ struct PhrasesTests {
         #expect(Phrases.shortened("ちょこれーとけーき") == "ちょこれーとけー…")
     }
 
-    @Test func chainDisplay_shortensEachReading() {
-        #expect(Phrases.chainDisplay(["りんご", "ごりらのあかちゃんだよ"]) == "りんご → ごりらのあかちゃ…")
-    }
-
     /// VoiceOver ではアプリの言葉と並んで読まれるので、つながりだと分かる前置きを付ける
     @Test func chainAccessibility_hasPrefix() {
         #expect(Phrases.chainAccessibility(["りんご", "ごりら"]) == "これまでの ことば、りんご、ごりら")
