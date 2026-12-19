@@ -59,15 +59,26 @@ struct PlayView: View {
     /// アプリの言葉。次に使う文字が分かるよう、最後の文字を強調する
     private var appWord: some View {
         let reading = viewModel.appWord?.reading ?? ""
-        // あたまの字は、上のカードのおしりの丸と同じ色にして、つながりを続ける
-        let hasPrevious = viewModel.chain.count > 1 && reading.count > 1
-        let head = hasPrevious ? String(reading.prefix(1)) : ""
-        let middle = String(reading.dropFirst(head.count).dropLast())
-        return (Text(head).foregroundStyle(theme.accent) + Text(middle) + Text(String(reading.suffix(1))).foregroundStyle(.tint))
-            .font(theme.font(64, .heavy))
-            .minimumScaleFactor(0.3)
-            .lineLimit(1)
-            .accessibilityLabel(reading)
+        // あたまの字は、上のカードのおしりと同じオレンジの丸で囲み、つながりを続ける。
+        // おしりの字（次に使う字）はオレンジの文字にして、丸（つないだ字）と見分ける
+        let parts = ChainCardText.split(reading, isFirst: viewModel.chain.count <= 1, isLast: true)
+        let size: CGFloat = 64
+        return HStack(spacing: 2) {
+            if let head = parts.head {
+                Text(head)
+                    .foregroundStyle(.white)
+                    .frame(minWidth: size * 1.3, minHeight: size * 1.3)
+                    .background(Circle().fill(theme.accent))
+            }
+            if !parts.body.isEmpty {
+                Text(String(parts.body.dropLast())) + Text(String(parts.body.suffix(1))).foregroundStyle(.tint)
+            }
+        }
+        .font(theme.font(size, .heavy))
+        .minimumScaleFactor(0.3)
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(reading)
     }
 
     private var micButton: some View {
