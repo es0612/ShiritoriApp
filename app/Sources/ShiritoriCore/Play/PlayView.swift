@@ -52,7 +52,9 @@ struct PlayView: View {
     /// 字が読めない子でも「つながった」が目で分かるようにする。長い読みは 1 語ずつ縮める（#16-2）。
     /// 最後のカードのおしりの丸は、下に大きく出す今の言葉へ続く
     private var chainRow: some View {
-        ChainCardsView(words: Array(viewModel.chain.dropLast().suffix(3)), size: 22, continues: true)
+        // 手前の言葉が 3 つ以下なら左端は最初の言葉。それより多いと、左端も画面の外の言葉とつながっている
+        ChainCardsView(words: Array(viewModel.chain.dropLast().suffix(3)), size: 22, continues: true,
+                       startsChain: viewModel.chain.count <= 4)
             .frame(minHeight: 48)
     }
 
@@ -71,7 +73,7 @@ struct PlayView: View {
                     .background(Circle().fill(theme.accent))
             }
             if !parts.body.isEmpty {
-                Text(String(parts.body.dropLast())) + Text(String(parts.body.suffix(1))).foregroundStyle(.tint)
+                Text(String(parts.body.dropLast())) + Text(String(parts.body.suffix(1))).foregroundStyle(theme.accent)
             }
         }
         .font(theme.font(size, .heavy))

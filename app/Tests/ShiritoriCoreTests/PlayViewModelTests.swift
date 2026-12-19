@@ -462,6 +462,15 @@ import Testing
         #expect(viewModel.recentChain == [viewModel.appWord?.reading ?? ""])
     }
 
+    /// 「まいった！」で新しく始めたら、おわりの画面に並べるつながりも空から数え直す
+    @Test func chain_afterGiveUp_startsOver() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ゴリラ"]), .success(["ぱせり"])]
+        await viewModel.micTapped()
+        await viewModel.micTapped()
+        #expect(viewModel.chain == [viewModel.appWord?.reading ?? ""])
+    }
+
     // MARK: - ちがうよ
 
     @Test func undo_afterAccepted_restoresCountAndHead() async {

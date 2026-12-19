@@ -28,4 +28,20 @@ struct ChainCardTextTests {
     @Test func emptyReading_staysEmpty() {
         #expect(ChainCardText.split("", isFirst: false, isLast: false) == ChainCardText(head: nil, body: "", tail: nil))
     }
+
+    /// 長い読みは間だけを縮め、丸の字は本物のあたまとおしりのまま（「…」を丸に入れない）
+    @Test func display_longReading_keepsRealTailInRing() {
+        let card = ChainCardText.display("ちょこれーとけーき", isFirst: false, isLast: false)
+        #expect(card == ChainCardText(head: "ち", body: "ょこれーとけ…", tail: "き"))
+    }
+
+    @Test func display_shortReading_isSameAsSplit() {
+        #expect(ChainCardText.display("ごりら", isFirst: false, isLast: false) == ChainCardText.split("ごりら", isFirst: false, isLast: false))
+    }
+
+    /// 最初の言葉は丸が 1 つなので、そのぶん間を長く残す（丸と合わせて 8 文字）
+    @Test func display_firstWord_keepsMoreBody() {
+        let card = ChainCardText.display("ちょこれーとけーき", isFirst: true, isLast: false)
+        #expect(card == ChainCardText(head: nil, body: "ちょこれーとけ…", tail: "き"))
+    }
 }

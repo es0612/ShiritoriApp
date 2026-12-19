@@ -16,6 +16,14 @@ struct ChainCardText: Equatable {
         let tail = (!isLast && !rest.isEmpty) ? String(rest.removeLast()) : nil
         return ChainCardText(head: head, body: String(rest), tail: tail)
     }
+
+    /// カードに出す形。長い読みは、丸の字（本物のあたまとおしり）を残したまま、間だけを縮める。
+    /// 先に縮めてから分けると、おしりの丸が「…」になり、次のカードのあたまと対応しなくなるため
+    static func display(_ reading: String, isFirst: Bool, isLast: Bool, limit: Int = Phrases.readingLimit) -> ChainCardText {
+        let parts = split(reading, isFirst: isFirst, isLast: isLast)
+        let rings = (parts.head == nil ? 0 : 1) + (parts.tail == nil ? 0 : 1)
+        return ChainCardText(head: parts.head, body: Phrases.shortened(parts.body, limit: max(limit - rings, 1)), tail: parts.tail)
+    }
 }
 
 /// つながりをカードで並べる。あそぶ画面は直近の数枚を 1 行で、おわりの画面は全部を折り返して出す
@@ -27,6 +35,9 @@ struct ChainCardsView: View {
     var wraps = false
     /// true なら、最後のカードのおしりにも丸を付ける（この後に大きく出す言葉へ続くとき）
     var continues = false
+    /// true なら、最初のカードがこの回の最初の言葉（あたまに丸を付けない）。
+    /// 直近の数枚だけを出すときは、左端のカードも画面の外の言葉とつながっているので false にする
+    var startsChain = true
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -45,18 +56,21 @@ struct ChainCardsView: View {
 
     @ViewBuilder
     private var cards: some View {
+        // 矢印とカードを 1 つにまとめ、折り返しで矢印だけが行の端に残らないようにする
         ForEach(Array(words.enumerated()), id: \.offset) { index, word in
-            if index > 0 {
-                Image(systemName: "arrowtriangle.right.fill")
-                    .font(.system(size: size * 0.45))
-                    .foregroundStyle(theme.accent.opacity(0.55))
+            HStack(spacing: 6) {
+                if index > 0 {
+                    Image(systemName: "arrowtriangle.right.fill")
+                        .font(.system(size: size * 0.45))
+                        .foregroundStyle(theme.accent.opacity(0.55))
+                }
+                card(word, isFirst: startsChain && index == 0, isLast: !continues && index == words.count - 1)
             }
-            card(Phrases.shortened(word), isFirst: index == 0, isLast: !continues && index == words.count - 1)
         }
     }
 
     private func card(_ word: String, isFirst: Bool, isLast: Bool) -> some View {
-        let parts = ChainCardText.split(word, isFirst: isFirst, isLast: isLast)
+        let parts = ChainCardText.display(word, isFirst: isFirst, isLast: isLast)
         return HStack(spacing: 1) {
             if let head = parts.head { ring(head) }
             Text(parts.body)
