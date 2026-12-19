@@ -9,20 +9,32 @@ struct ChainCardText: Equatable {
     let head: String?
     let body: String
     let tail: String?
+    /// おしりの丸の後ろに残す字（末尾の「ー」）。しりとりでは「ー」を飛ばして、その前の字から続けるため、
+    /// 丸は「ー」ではなく、次の言葉のあたまになる字（こーひー なら「ひ」）に付ける
+    var trailer: String = ""
 
     static func split(_ reading: String, isFirst: Bool, isLast: Bool) -> ChainCardText {
         var rest = Substring(reading)
         let head = (!isFirst && !rest.isEmpty) ? String(rest.removeFirst()) : nil
-        let tail = (!isLast && !rest.isEmpty) ? String(rest.removeLast()) : nil
-        return ChainCardText(head: head, body: String(rest), tail: tail)
+        guard !isLast else { return ChainCardText(head: head, body: String(rest), tail: nil) }
+        var trailer = ""
+        while rest.last == "ー" {
+            trailer.append(rest.removeLast())
+        }
+        let tail = rest.isEmpty ? nil : String(rest.removeLast())
+        // 「ー」しか残っていないときは、丸を付けずにそのまま出す
+        if tail == nil {
+            return ChainCardText(head: head, body: String(rest) + trailer, tail: nil)
+        }
+        return ChainCardText(head: head, body: String(rest), tail: tail, trailer: trailer)
     }
 
     /// カードに出す形。長い読みは、丸の字（本物のあたまとおしり）を残したまま、間だけを縮める。
     /// 先に縮めてから分けると、おしりの丸が「…」になり、次のカードのあたまと対応しなくなるため
     static func display(_ reading: String, isFirst: Bool, isLast: Bool, limit: Int = Phrases.readingLimit) -> ChainCardText {
         let parts = split(reading, isFirst: isFirst, isLast: isLast)
-        let rings = (parts.head == nil ? 0 : 1) + (parts.tail == nil ? 0 : 1)
-        return ChainCardText(head: parts.head, body: Phrases.shortened(parts.body, limit: max(limit - rings, 1)), tail: parts.tail)
+        let fixed = (parts.head == nil ? 0 : 1) + (parts.tail == nil ? 0 : 1) + parts.trailer.count
+        return ChainCardText(head: parts.head, body: Phrases.shortened(parts.body, limit: max(limit - fixed, 1)), tail: parts.tail, trailer: parts.trailer)
     }
 }
 
@@ -38,15 +50,22 @@ struct ChainCardsView: View {
     /// true なら、最初のカードがこの回の最初の言葉（あたまに丸を付けない）。
     /// 直近の数枚だけを出すときは、左端のカードも画面の外の言葉とつながっているので false にする
     var startsChain = true
+    /// カード 1 枚の文字数の上限（丸と「ー」を含む）
+    var limit = Phrases.readingLimit
     @Environment(\.theme) private var theme
 
     var body: some View {
         Group {
             if wraps {
-                FlowLayout(spacing: 8, lineSpacing: 10) { cards }
+                FlowLayout(spacing: 8, lineSpacing: 10) { cards(words, startsChain: startsChain) }
             } else {
-                HStack(spacing: 6) { cards }
-                    .minimumScaleFactor(0.5)
+                // 1 行に入りきらないときは、左（古い方）から 1 枚ずつ減らす。丸や余白は縮められないため、
+                // 文字を小さくするより枚数を減らす方が、カードの形を保てる
+                ViewThatFits(in: .horizontal) {
+                    ForEach((1...max(words.count, 1)).reversed(), id: \.self) { count in
+                        HStack(spacing: 6) { cards(Array(words.suffix(count)), startsChain: startsChain && count == words.count) }
+                    }
+                }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -55,7 +74,7 @@ struct ChainCardsView: View {
     }
 
     @ViewBuilder
-    private var cards: some View {
+    private func cards(_ words: [String], startsChain: Bool) -> some View {
         // 矢印とカードを 1 つにまとめ、折り返しで矢印だけが行の端に残らないようにする
         ForEach(Array(words.enumerated()), id: \.offset) { index, word in
             HStack(spacing: 6) {
@@ -70,11 +89,12 @@ struct ChainCardsView: View {
     }
 
     private func card(_ word: String, isFirst: Bool, isLast: Bool) -> some View {
-        let parts = ChainCardText.display(word, isFirst: isFirst, isLast: isLast)
+        let parts = ChainCardText.display(word, isFirst: isFirst, isLast: isLast, limit: limit)
         return HStack(spacing: 1) {
             if let head = parts.head { ring(head) }
-            Text(parts.body)
+            if !parts.body.isEmpty { Text(parts.body) }
             if let tail = parts.tail { ring(tail) }
+            if !parts.trailer.isEmpty { Text(parts.trailer) }
         }
         .font(theme.font(size, .bold))
         .lineLimit(1)

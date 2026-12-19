@@ -44,4 +44,25 @@ struct ChainCardTextTests {
         let card = ChainCardText.display("ちょこれーとけーき", isFirst: true, isLast: false)
         #expect(card == ChainCardText(head: nil, body: "ちょこれーとけ…", tail: "き"))
     }
+
+    /// 末尾の「ー」は飛ばして、その前の字を丸にする（しりとりのルールと同じ。こーひー の次は「ひ」）
+    @Test func longVowelEnding_ringsCharacterBeforeIt() {
+        #expect(ChainCardText.split("こーひー", isFirst: false, isLast: false) == ChainCardText(head: "こ", body: "ー", tail: "ひ", trailer: "ー"))
+    }
+
+    /// 小さい字で終わる言葉は、言葉の通りに小さい字を丸にする（つぎは「や」から、は大きく出す画面の下の文で伝える）
+    @Test func smallKanaEnding_ringsSmallKana() {
+        #expect(ChainCardText.split("でんしゃ", isFirst: false, isLast: false) == ChainCardText(head: "で", body: "んし", tail: "ゃ"))
+    }
+
+    /// 「ー」だけが残るときは丸を付けない
+    @Test func onlyLongVowelLeft_hasNoTailRing() {
+        #expect(ChainCardText.split("あー", isFirst: false, isLast: false) == ChainCardText(head: "あ", body: "ー", tail: nil))
+    }
+
+    /// 縮めるときは「ー」の分も上限に数える
+    @Test func display_longVowelEnding_countsTrailer() {
+        let card = ChainCardText.display("ちょこれーとけーきー", isFirst: false, isLast: false)
+        #expect(card == ChainCardText(head: "ち", body: "ょこれーと…", tail: "き", trailer: "ー"))
+    }
 }

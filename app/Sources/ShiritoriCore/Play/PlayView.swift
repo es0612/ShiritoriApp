@@ -2,6 +2,8 @@ import SwiftUI
 
 /// あそぶ画面（設計書 §5.1）。M1 では見た目を作り込まず、文字とボタンだけ。
 struct PlayView: View {
+    /// あそぶ画面に並べる、手前の言葉の枚数（入りきらなければ減らす）
+    private static let visibleHistory = 3
     let viewModel: PlayViewModel
     @Environment(\.theme) private var theme
 
@@ -53,8 +55,8 @@ struct PlayView: View {
     /// 最後のカードのおしりの丸は、下に大きく出す今の言葉へ続く
     private var chainRow: some View {
         // 手前の言葉が 3 つ以下なら左端は最初の言葉。それより多いと、左端も画面の外の言葉とつながっている
-        ChainCardsView(words: Array(viewModel.chain.dropLast().suffix(3)), size: 22, continues: true,
-                       startsChain: viewModel.chain.count <= 4)
+        ChainCardsView(words: Array(viewModel.chain.dropLast().suffix(Self.visibleHistory)), size: 22, continues: true,
+                       startsChain: viewModel.chain.count <= Self.visibleHistory + 1, limit: 6)
             .frame(minHeight: 48)
     }
 
@@ -62,8 +64,8 @@ struct PlayView: View {
     private var appWord: some View {
         let reading = viewModel.appWord?.reading ?? ""
         // あたまの字は、上のカードのおしりと同じオレンジの丸で囲み、つながりを続ける。
-        // おしりの字（次に使う字）はオレンジの文字にして、丸（つないだ字）と見分ける
-        let parts = ChainCardText.split(reading, isFirst: viewModel.chain.count <= 1, isLast: true)
+        // 次に使う字（末尾の「ー」は飛ばした字）はオレンジの文字にして、丸（つないだ字）と見分ける
+        let parts = ChainCardText.split(reading, isFirst: viewModel.chain.count <= 1, isLast: false)
         let size: CGFloat = 64
         return HStack(spacing: 2) {
             if let head = parts.head {
@@ -72,9 +74,7 @@ struct PlayView: View {
                     .frame(minWidth: size * 1.3, minHeight: size * 1.3)
                     .background(Circle().fill(theme.accent))
             }
-            if !parts.body.isEmpty {
-                Text(String(parts.body.dropLast())) + Text(String(parts.body.suffix(1))).foregroundStyle(theme.accent)
-            }
+            Text(parts.body) + Text(parts.tail ?? "").foregroundStyle(theme.accent) + Text(parts.trailer)
         }
         .font(theme.font(size, .heavy))
         .minimumScaleFactor(0.3)
