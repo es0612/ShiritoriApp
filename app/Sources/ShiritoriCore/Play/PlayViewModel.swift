@@ -31,6 +31,8 @@ public final class PlayViewModel {
     public private(set) var chainCount = 0
     /// 画面に出す言葉のつながり（直近 3 つ）。親子が往復を目で追えるようにする（M1.5）
     public private(set) var recentChain: [String] = []
+    /// この回のつながり全部（おわりの画面で並べる）
+    public private(set) var chain: [String] = []
     public private(set) var stats = SessionStats()
     /// 聞き取りを始められなかった回数（通話中、音声エンジンの起動失敗など）。「聞こえなかった」とは分けて数える
     public private(set) var listenFailures = 0
@@ -292,6 +294,7 @@ public final class PlayViewModel {
         headLabel = session.heads.first ?? ""
         chainCount = session.chainCount
         recentChain = Array(session.chain.suffix(3))
+        chain = session.chain
         stats = session.stats
     }
 }

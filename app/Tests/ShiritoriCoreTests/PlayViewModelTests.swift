@@ -436,6 +436,16 @@ import Testing
         #expect(viewModel.recentChain == ["らっぱ", "ぱご", viewModel.appWord?.reading ?? ""])
     }
 
+    /// おわりの画面に並べるため、直近 3 つに切らずに全部持つ
+    @Test func chain_keepsAllWordsOfTheRound() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.success(["ゴリラ"])]
+        await viewModel.micTapped()
+        listener.results = [.success(["ぱご"])]
+        await viewModel.micTapped()
+        #expect(viewModel.chain == ["りんご", "ごりら", "らっぱ", "ぱご", viewModel.appWord?.reading ?? ""])
+    }
+
     @Test func recentChain_undo_removesChildWordAndReply() async {
         let viewModel = await startedViewModel()
         listener.results = [.success(["ゴリラ"])]

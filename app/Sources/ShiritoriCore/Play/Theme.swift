@@ -23,6 +23,11 @@ public struct Theme: Equatable, Sendable {
     /// nil なら端末の明暗に合わせる。背景を決める案は、明るい表示に固定する
     let colorScheme: ColorScheme?
 
+    /// つながりのカードの地。案が背景を決めているときは白いカードを載せ、標準の案は薄い灰色にする
+    var cardBackground: Color { background == nil ? Color.gray.opacity(0.14) : .white }
+    /// カードのふち
+    var cardBorder: Color { accent.opacity(0.35) }
+
     /// 書体はどの案も丸ゴシック。大きさと太さは画面ごとに決める
     func font(_ size: CGFloat, _ weight: Font.Weight) -> Font {
         .system(size: size, weight: weight, design: .rounded)

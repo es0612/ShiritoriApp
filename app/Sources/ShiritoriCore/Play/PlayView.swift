@@ -25,11 +25,21 @@ struct PlayView: View {
 
     private var header: some View {
         HStack {
-            Text("⭐ \(viewModel.chainCount)かい つながった")
-                .font(theme.font(22, .bold))
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-                .accessibilityLabel("\(viewModel.chainCount)かい つながった")
+            // 回数は数字を大きく。絵文字（⭐）は使わず、アプリの色の札にする
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("\(viewModel.chainCount)")
+                    .font(theme.font(30, .heavy))
+                Text("かい つながった")
+                    .font(theme.font(18, .bold))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(theme.accent))
+            .minimumScaleFactor(0.5)
+            .lineLimit(1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(viewModel.chainCount)かい つながった")
             Spacer()
             Button("おしまい") { viewModel.finishTapped() }
                 .font(theme.font(20, .semibold))
@@ -38,22 +48,22 @@ struct PlayView: View {
         }
     }
 
-    /// 言葉のつながり（直近 3 つ）。子供の言葉を受けてアプリが続けたことを、親子が目で追えるようにする。
-    /// 長い読みは 1 語ずつ縮める（#16-2）。空のときは VoiceOver で空の要素にならないよう隠す（#16-3）
+    /// 言葉のつながり（いまの言葉の手前の 3 つ）をカードで並べる。つなぎの文字は同じ色の丸で結び、
+    /// 字が読めない子でも「つながった」が目で分かるようにする。長い読みは 1 語ずつ縮める（#16-2）。
+    /// 最後のカードのおしりの丸は、下に大きく出す今の言葉へ続く
     private var chainRow: some View {
-        Text(Phrases.chainDisplay(viewModel.recentChain))
-            .font(theme.font(22, .semibold))
-            .foregroundStyle(theme.subText)
-            .minimumScaleFactor(0.5)
-            .lineLimit(1)
-            .accessibilityLabel(Phrases.chainAccessibility(viewModel.recentChain))
-            .accessibilityHidden(viewModel.recentChain.isEmpty)
+        ChainCardsView(words: Array(viewModel.chain.dropLast().suffix(3)), size: 22, continues: true)
+            .frame(minHeight: 48)
     }
 
     /// アプリの言葉。次に使う文字が分かるよう、最後の文字を強調する
     private var appWord: some View {
         let reading = viewModel.appWord?.reading ?? ""
-        return (Text(String(reading.dropLast())) + Text(String(reading.suffix(1))).foregroundStyle(.tint))
+        // あたまの字は、上のカードのおしりの丸と同じ色にして、つながりを続ける
+        let hasPrevious = viewModel.chain.count > 1 && reading.count > 1
+        let head = hasPrevious ? String(reading.prefix(1)) : ""
+        let middle = String(reading.dropFirst(head.count).dropLast())
+        return (Text(head).foregroundStyle(theme.accent) + Text(middle) + Text(String(reading.suffix(1))).foregroundStyle(.tint))
             .font(theme.font(64, .heavy))
             .minimumScaleFactor(0.3)
             .lineLimit(1)
