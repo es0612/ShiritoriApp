@@ -21,6 +21,8 @@ struct FinishOverlay: View {
             Text(Phrases.finished(viewModel.chainCount))
                 .font(theme.font(40, .heavy))
                 .multilineTextAlignment(.center)
+                // 1 行に収める。折り返すと「つながっ／たね」と言葉の途中で切れるため、入らなければ縮める
+                .lineLimit(1)
                 .minimumScaleFactor(0.5)
 
             // この回につないだ言葉を全部並べる（何をつないだかを、親子でふり返れるように）
@@ -58,9 +60,10 @@ struct FinishOverlay: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             ZStack {
-                // すりガラスだと色が抜けて地味になるので、案の背景色でほぼ覆う（標準の案はすりガラスのまま）
+                // すりガラスだと色が抜けて地味になるので、案の背景色で覆う（標準の案はすりガラスのまま）
+                // 少しでも透かすと、下のあそぶ画面の言葉がカードの後ろに薄く重なって見えるので、不透明にする
                 if let background = theme.background {
-                    background.opacity(0.97)
+                    background
                 } else {
                     Rectangle().fill(.regularMaterial)
                 }
