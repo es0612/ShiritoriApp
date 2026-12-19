@@ -102,6 +102,8 @@ struct ChainCardsView: View {
         .padding(.vertical, size * 0.3)
         .background(theme.cardBackground, in: RoundedRectangle(cornerRadius: size * 0.5, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: size * 0.5, style: .continuous).strokeBorder(theme.cardBorder, lineWidth: 2))
+        // カードは縮めない（縮めると、丸に挟まれた間の字だけが潰れる）。入りきらないときは枚数を減らす
+        .fixedSize()
     }
 
     /// つなぎの文字。同じ色の丸で、前後のカードの文字を結ぶ
