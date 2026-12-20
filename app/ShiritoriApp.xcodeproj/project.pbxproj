@@ -194,10 +194,10 @@
 				};
 			};
 			buildConfigurationList = D5C702862E20C96500ABDA56 /* Build configuration list for PBXProject "ShiritoriApp" */;
-			developmentRegion = en;
+			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
+				ja,
 				Base,
 			);
 			mainGroup = D5C702822E20C96500ABDA56;
@@ -417,8 +417,8 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "しりとりゲームで音声入力を使用するためにマイクへのアクセスが必要です。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "しりとりゲームで話した言葉を認識するために音声認識機能が必要です。";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "しりとりで話した言葉を聞き取るために、マイクを使います。声は端末の外に送りません。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "話した言葉を文字にして、しりとりの判定に使います。聞き取りは端末の中だけで行い、声や言葉を外に送りません。";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -449,8 +449,8 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "しりとりゲームで音声入力を使用するためにマイクへのアクセスが必要です。";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "しりとりゲームで話した言葉を認識するために音声認識機能が必要です。";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "しりとりで話した言葉を聞き取るために、マイクを使います。声は端末の外に送りません。";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "話した言葉を文字にして、しりとりの判定に使います。聞き取りは端末の中だけで行い、声や言葉を外に送りません。";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
