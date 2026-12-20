@@ -186,6 +186,48 @@ import Testing
         #expect(records.best == 1)
     }
 
+    /// おわりは 1 回だけ。終わったあとに「おしまい」を押しても、記録更新の音は鳴り直さない（#32）
+    @Test func finish_tappedAgainAfterFinished_doesNotRunTwice() async {
+        let viewModel = await startedViewModel()
+        await acceptWords(1, in: viewModel)
+        viewModel.finishTapped()
+        viewModel.finishTapped()
+        #expect(viewModel.phase == .finished)
+        #expect(sound.played.filter { $0 == .newRecord }.count == 1)
+    }
+
+    /// 辞書切れで終わったあとに「おしまい」を押しても、おわりは 1 回だけ（#32）
+    @Test func finish_outOfWordsThenTapped_runsOnce() async {
+        let viewModel = await startedViewModel(words: ["りんご"])
+        listener.results = [.success(["ごま"])]
+        await viewModel.micTapped()
+        #expect(viewModel.phase == .finished)
+        viewModel.finishTapped()
+        #expect(sound.played.filter { $0 == .newRecord }.count == 1)
+    }
+
+    /// 「もう ことばが ないよ」を言っている最中に「おしまい」を押すと、おわりは「おしまい」の 1 回だけ。
+    /// 話し終わりを待っていた辞書切れの流れは、打ち切られて 2 回目のおわりを走らせない（#32）
+    @Test func finish_tappedWhileSayingOutOfWords_runsOnce() async {
+        let viewModel = await startedViewModel(words: ["りんご"])
+        listener.results = [.success(["ごま"])]
+        // 1 つ目の待ちは「ごま！」の言い返し。離したらすぐ次（辞書切れのことば）を待たせる
+        speaker.holdNext()
+        let turn = Task { await viewModel.micTapped() }
+        await speaker.waitUntilHolding()
+        speaker.release()
+        speaker.holdNext()
+        await speaker.waitUntilHolding()
+        #expect(speaker.spoken.last == Phrases.outOfWords)
+
+        viewModel.finishTapped()
+        await turn.value
+        #expect(viewModel.phase == .finished)
+        #expect(viewModel.isNewRecord)
+        #expect(records.best == 1)
+        #expect(sound.played.filter { $0 == .newRecord }.count == 1)
+    }
+
     @Test func record_startTapped_clearsNewRecord() async {
         let viewModel = await startedViewModel()
         await acceptWords(1, in: viewModel)
