@@ -197,8 +197,8 @@ public final class PlayViewModel {
     /// 「おしまい」。あそんでいる間いつでも押せる。
     public func finishTapped() {
         switch phase {
-        case .appSpeaking, .waitingForChild, .listening: break
-        case .title, .unavailable, .finished: return
+        case .appSpeaking, .waitingForChild, .listening, .finished: break
+        case .title, .unavailable: return
         }
         _ = beginFlow()
         speaker.stop()
@@ -228,7 +228,6 @@ public final class PlayViewModel {
             await say(Phrases.appWord(word.reading))
         case .outOfWords:
             await say(Phrases.outOfWords)
-            guard isCurrent(flow) else { return }
             finish()
             return
         }
