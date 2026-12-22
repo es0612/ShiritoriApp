@@ -358,6 +358,30 @@ import Testing
         #expect(viewModel.phase == .waitingForChild)
     }
 
+    /// Siri・音声入力がオフなどで聞けないときは、言い直しを頼まず、親向けの画面にする。どちらの数にも入れない（#19 (c)）
+    @Test func mic_whenSetupRequired_showsUnavailableWithoutCounting() async {
+        let viewModel = await startedViewModel()
+        let spokenBefore = speaker.spoken.count
+        listener.results = [.failure(ListeningSetupRequired(.dictationOff))]
+        await viewModel.micTapped()
+        #expect(viewModel.phase == .unavailable(.dictationOff))
+        #expect(viewModel.listenFailures == 0)
+        #expect(viewModel.stats.unheard == 0)
+        #expect(speaker.spoken.count == spokenBefore)
+        #expect(sound.played.isEmpty)
+    }
+
+    /// 設定を直して「もういちど ためす」を押すと、はじめからあそべる
+    @Test func mic_afterSetupRequired_canStartAgain() async {
+        let viewModel = await startedViewModel()
+        listener.results = [.failure(ListeningSetupRequired(.languageMissing))]
+        await viewModel.micTapped()
+        #expect(viewModel.phase == .unavailable(.languageMissing))
+        await viewModel.startTapped()
+        #expect(viewModel.phase == .waitingForChild)
+        #expect(viewModel.chainCount == 0)
+    }
+
     @Test func mic_endsWithN_asksToTryAgain() async {
         let viewModel = await startedViewModel()
         listener.results = [.success(["ごはん"])]

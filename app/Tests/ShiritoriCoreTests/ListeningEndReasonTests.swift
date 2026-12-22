@@ -77,4 +77,31 @@ import Testing
         #expect(!failure.domain.isEmpty)
         #expect(failure.code == 1)
     }
+
+    // MARK: - 設定のせいのエラー（#19 (c)）
+
+    @Test func setupProblem_siriAndDictationOff_isDictationOff() {
+        #expect(ListeningFailure(domain: "kLSRErrorDomain", code: 201).setupProblem == .dictationOff)
+    }
+
+    @Test func setupProblem_assetsNotInstalled_isLanguageMissing() {
+        #expect(ListeningFailure(domain: "kLSRErrorDomain", code: 102).setupProblem == .languageMissing)
+    }
+
+    /// 「何も聞こえなかった」やほかのエラーは、今までどおり「きこえなかった」に数える（#19 (b) は未決定）
+    @Test func setupProblem_otherErrors_isNil() {
+        #expect(ListeningFailure(domain: "kAFAssistantErrorDomain", code: 1110).setupProblem == nil)
+        #expect(ListeningFailure(domain: "kAFAssistantErrorDomain", code: 1107).setupProblem == nil)
+        #expect(ListeningFailure(domain: "kLSRErrorDomain", code: 301).setupProblem == nil)
+        // 同じ番号でも、別のドメインなら設定の問題とは限らない
+        #expect(ListeningFailure(domain: "kAFAssistantErrorDomain", code: 201).setupProblem == nil)
+        #expect(ListeningFailure(domain: "kAFAssistantErrorDomain", code: 102).setupProblem == nil)
+    }
+
+    /// 何か聞こえていたら、201 でもその候補を使う。何も無いときだけ親向けの画面に回す
+    @Test func setupProblem_whenSomethingWasHeard_isNil() {
+        let failure = ListeningFailure(domain: "kLSRErrorDomain", code: 201)
+        #expect(failure.setupProblem(heard: ["ごりら"]) == nil)
+        #expect(failure.setupProblem(heard: []) == .dictationOff)
+    }
 }

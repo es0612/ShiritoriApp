@@ -78,7 +78,8 @@ public final class OnDeviceSpeechListener: SpeechListening {
                 continuation.yield(.heard(candidates: result.transcriptions.map(\.formattedString), isFinal: result.isFinal))
             } else if let error {
                 // 「何も聞こえなかった」もエラーとして届く。呼び出し側には空の候補として返す。
-                // エラーの種類は記録に残すが、数え方は #19 (b) を決めるまで変えない
+                // 端末の設定のせいのエラー（Siri・音声入力がオフなど）だけは、下で投げて親向けの画面へ回す（#19 (c)）。
+                // ほかのエラーの数え方は #19 (b) を決めるまで変えない
                 continuation.yield(.failed(ListeningFailure(error)))
             }
         }
@@ -109,6 +110,7 @@ public final class OnDeviceSpeechListener: SpeechListening {
         var audioEndedAt: TimeInterval?
         // 後から H2（言いかけで切れる）を確かめるため、聞き取りが終わった理由と、最終結果だったかを残す
         var endReason = ListeningEndReason()
+        var setupProblem: ListeningAvailability?
 
         loop: for await event in events {
             switch event {
@@ -122,6 +124,7 @@ public final class OnDeviceSpeechListener: SpeechListening {
                 }
             case .failed(let failure):
                 endReason.failed(failure)
+                setupProblem = failure.setupProblem(heard: candidates)
                 break loop
             case .tick:
                 if let audioEndedAt {
@@ -143,6 +146,8 @@ public final class OnDeviceSpeechListener: SpeechListening {
         // 仮説を確かめるときは notice に上げて端末に残す（CLAUDE.md §4）。普段は残さないため debug
         // 例: 「聞き取り終了: 理由=話し終わり 終わり方=最終結果 候補=[…]」。最終結果だったかは「終わり方」で分かる
         AppLog.speech.debug("聞き取り終了: \(endReason.text, privacy: .public) 候補=\(candidates, privacy: .public)")
+        // 記録は受け取った側（PlayViewModel）が残す。エラーの番号は上の「聞き取り終了」の行にある
+        if let setupProblem { throw ListeningSetupRequired(setupProblem) }
         return candidates
     }
 
