@@ -124,8 +124,7 @@ public final class OnDeviceSpeechListener: SpeechListening {
                 }
             case .failed(let failure):
                 endReason.failed(failure)
-                // 何か聞こえていたなら、その候補を活かす。何も無いまま設定のせいで止まったときだけ投げる
-                if candidates.isEmpty { setupProblem = failure.setupProblem }
+                setupProblem = failure.setupProblem(heard: candidates)
                 break loop
             case .tick:
                 if let audioEndedAt {
@@ -147,11 +146,8 @@ public final class OnDeviceSpeechListener: SpeechListening {
         // 仮説を確かめるときは notice に上げて端末に残す（CLAUDE.md §4）。普段は残さないため debug
         // 例: 「聞き取り終了: 理由=話し終わり 終わり方=最終結果 候補=[…]」。最終結果だったかは「終わり方」で分かる
         AppLog.speech.debug("聞き取り終了: \(endReason.text, privacy: .public) 候補=\(candidates, privacy: .public)")
-        if let setupProblem {
-            // 設定のせいで聞けない状態は、端末に残して後から確かめられるよう info にする
-            AppLog.speech.info("設定のせいで聞き取れない: \(endReason.text, privacy: .public)")
-            throw ListeningSetupRequired(setupProblem)
-        }
+        // 記録は受け取った側（PlayViewModel）が残す。エラーの番号は上の「聞き取り終了」の行にある
+        if let setupProblem { throw ListeningSetupRequired(setupProblem) }
         return candidates
     }
 

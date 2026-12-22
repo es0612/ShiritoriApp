@@ -51,8 +51,8 @@ struct UnavailableView: View {
         case .denied: "せっていで マイクと おんせいにんしきを ゆるしてね"
         case .unsupported: "この たんまつでは あそべません"
         // 親が読む文。Siri と音声入力は、どちらか一方をオンにすれば聞けるという報告に合わせている（#19）
-        case .dictationOff: "せっていで Siri か おんせいにゅうりょくを オンにしてね"
-        case .languageMissing: "せっていで にほんごの おんせいにゅうりょくを オンにして、すこし まってから ためしてね"
+        case .dictationOff: "せっていの「Siri」か、「キーボード」の「おんせいにゅうりょく」を オンにしてね"
+        case .languageMissing: "せっていの「キーボード」で にほんごの「おんせいにゅうりょく」を オンにして、すこし まってから ためしてね"
         case .ready: ""
         }
     }

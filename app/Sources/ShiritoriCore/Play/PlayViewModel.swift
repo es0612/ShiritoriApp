@@ -93,7 +93,7 @@ public final class PlayViewModel {
         guard isCurrent(flow) else { return }
         guard availability == .ready else {
             AppLog.play.info("あそべない: \(String(describing: availability), privacy: .public)")
-            phase = .unavailable(availability)
+            setPhase(.unavailable(availability))
             return
         }
 
@@ -143,6 +143,7 @@ public final class PlayViewModel {
             guard isCurrent(flow) else { return }
             // Siri・音声入力がオフなど、端末の設定のせいで聞き取れない。子供に言い直しを続けさせず、
             // 親が直せる画面にする。「きこえなかった」「きけなかった」のどちらにも数えない（#19 (c)）
+            // 想定内の失敗なので info（CLAUDE.md §4）
             AppLog.play.info("設定のせいで あそべない: \(String(describing: setup.availability), privacy: .public)")
             listenTask = nil
             heard = nil

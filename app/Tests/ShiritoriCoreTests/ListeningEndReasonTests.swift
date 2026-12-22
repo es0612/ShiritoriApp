@@ -97,4 +97,11 @@ import Testing
         #expect(ListeningFailure(domain: "kAFAssistantErrorDomain", code: 201).setupProblem == nil)
         #expect(ListeningFailure(domain: "kAFAssistantErrorDomain", code: 102).setupProblem == nil)
     }
+
+    /// 何か聞こえていたら、201 でもその候補を使う。何も無いときだけ親向けの画面に回す
+    @Test func setupProblem_whenSomethingWasHeard_isNil() {
+        let failure = ListeningFailure(domain: "kLSRErrorDomain", code: 201)
+        #expect(failure.setupProblem(heard: ["ごりら"]) == nil)
+        #expect(failure.setupProblem(heard: []) == .dictationOff)
+    }
 }
