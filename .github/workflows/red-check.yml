@@ -1,0 +1,62 @@
+name: Red Check
+
+# 「直す前はテストが落ちる」ことを確かめる専用の実行（手動だけ）。
+# 指定したテストが実際に落ちたら成功、通ってしまったら失敗にする。
+# Unit Tests で確かめると run が失敗になり、本物の失敗とまぎれるメールが届くため分けた（2026-12-22）。
+# ビルドが通らない・テストが走らない・Mac を借りられないときは「落ちた」と数えず、失敗のままにする。
+# これはマージの条件ではない。緑でも「テストが通った」という意味ではない。
+#
+# 使い方: 落ちるはずのコミットを、PR をまだ開いていないブランチに push してから
+#   gh api -X POST repos/es0612/ShiritoriApp/actions/workflows/red-check.yml/dispatches \
+#     -f ref=<ブランチ> -f 'inputs[expect]=finish_tappedTwice_runsOnce'
+# PR を開いた後のブランチに push すると Unit Tests も走って失敗になるので、確認用の別ブランチを使う。
+
+on:
+  workflow_dispatch:
+    inputs:
+      expect:
+        description: "落ちるはずのテスト（カンマ区切り。例: finish_tappedTwice_runsOnce）"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: red-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  red-check:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      EXPECT: ${{ inputs.expect }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run tests (failure is expected)
+        working-directory: app
+        run: |
+          set +e
+          swift test > "$RUNNER_TEMP/red.log" 2>&1
+          echo "swift test exit=$?"
+          tail -n 60 "$RUNNER_TEMP/red.log"
+
+      - name: Judge
+        run: |
+          cat "$RUNNER_TEMP/red.log" | python3 -I -c '
+          import os, re, sys
+          expect = [e.strip().removesuffix("()") for e in os.environ["EXPECT"].split(",") if e.strip()]
+          failed = set(re.findall(r"✘ Test (\w+)\(.*?\) failed", sys.stdin.read()))
+          print("failed:", sorted(failed))
+          missing = [e for e in expect if e not in failed]
+          if not expect or missing:
+              sys.exit("落ちるはずのテストが落ちていません（通ったか、走っていません）: %s" % missing)
+          extra = sorted(failed - set(expect))
+          if extra:
+              print("::warning::指定していないテストも落ちています: %s" % extra)
+          print("OK: 指定したテストはすべて落ちました")
+          '
