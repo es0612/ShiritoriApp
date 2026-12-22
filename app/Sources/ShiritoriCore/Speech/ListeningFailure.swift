@@ -22,4 +22,18 @@ public struct ListeningFailure: Sendable, Equatable {
 
     /// 記録に出す形。例: `kAFAssistantErrorDomain/1110`
     public var text: String { "\(domain)/\(code)" }
+
+    /// 端末の設定のせいで認識できなかったときの、親に見せる画面の種類。そうでなければ nil。
+    ///
+    /// 分けるのは Apple のエラー表で設定の問題と分かる 2 つだけ（201: Siri・音声入力がオフ、102: モデルが無い）。
+    /// 「何も聞こえなかった」（1110）やほかのエラーは、今までどおり空の候補として「きこえなかった」に数える。
+    /// それらまで分けるか（#19 (b)）はオーナーが決めていない
+    public var setupProblem: ListeningAvailability? {
+        guard domain == "kLSRErrorDomain" else { return nil }
+        switch code {
+        case 201: return .dictationOff
+        case 102: return .languageMissing
+        default: return nil
+        }
+    }
 }

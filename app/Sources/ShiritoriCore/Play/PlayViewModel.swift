@@ -139,6 +139,17 @@ public final class PlayViewModel {
         let candidates: [String]
         do {
             candidates = try await task.value
+        } catch let setup as ListeningSetupRequired {
+            guard isCurrent(flow) else { return }
+            // Siri・音声入力がオフなど、端末の設定のせいで聞き取れない。子供に言い直しを続けさせず、
+            // 親が直せる画面にする。「きこえなかった」「きけなかった」のどちらにも数えない（#19 (c)）
+            AppLog.play.info("設定のせいで あそべない: \(String(describing: setup.availability), privacy: .public)")
+            listenTask = nil
+            heard = nil
+            heardReading = nil
+            lastVerdict = nil
+            setPhase(.unavailable(setup.availability))
+            return
         } catch {
             guard isCurrent(flow) else { return }
             // 通話の割り込みなどで聞き取りを始められなかった。固まらせず、子供の番に戻す。
