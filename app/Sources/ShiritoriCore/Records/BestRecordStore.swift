@@ -23,7 +23,7 @@ public final class BestRecordStore {
     /// 0 回は記録にしない。同じ回数は更新ではない
     @discardableResult
     public func submit(_ count: Int) -> Bool {
-        guard count > 0, count > best else { return false }
+        guard count > 0 else { return false }
         defaults.set(count, forKey: key)
         return true
     }
