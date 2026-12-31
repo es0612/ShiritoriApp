@@ -16,6 +16,13 @@ public final class PlayViewModel {
         case waitingForChild
         case listening
         case finished
+
+        /// 自動ロックを止めて、画面をつけたままにするか（#49）。
+        /// あそんでいる間は 1 往復に 1 回しか画面に触らず、子供が考え込むと途中で画面が消えてしまうため。
+        /// あそんでいないときは、電池を減らさないよう端末の設定どおりに戻す
+        var keepsScreenAwake: Bool {
+            false
+        }
     }
 
     public private(set) var phase: Phase = .title

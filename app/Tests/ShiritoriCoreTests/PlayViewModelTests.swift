@@ -85,6 +85,29 @@ import Testing
         #expect(speaker.spoken == [Phrases.outOfWords])
     }
 
+    // MARK: - 画面をつけたままにする（#49）
+
+    @Test(arguments: [PlayViewModel.Phase.appSpeaking, .waitingForChild, .listening])
+    func keepsScreenAwake_whilePlaying(phase: PlayViewModel.Phase) {
+        #expect(phase.keepsScreenAwake)
+    }
+
+    @Test(arguments: [PlayViewModel.Phase.title, .finished, .unavailable(.denied), .unavailable(.unsupported)])
+    func keepsScreenAwake_isOffWhenNotPlaying(phase: PlayViewModel.Phase) {
+        #expect(!phase.keepsScreenAwake)
+    }
+
+    /// 考え込んでいる間（子供の番）はつけたまま、「おしまい」で元に戻る
+    @Test func keepsScreenAwake_followsPlay() async {
+        let viewModel = makeViewModel()
+        #expect(!viewModel.phase.keepsScreenAwake)
+        await viewModel.startTapped()
+        #expect(viewModel.phase == .waitingForChild)
+        #expect(viewModel.phase.keepsScreenAwake)
+        viewModel.finishTapped()
+        #expect(!viewModel.phase.keepsScreenAwake)
+    }
+
     // MARK: - 効果音（M2 部分 A）
 
     @Test func sound_accepted_playsCorrect() async {
