@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// アプリの最初の画面。状態に合わせて、タイトル・あそぶ画面・あそべない画面を出し分ける。
 public struct RootView: View {
@@ -47,6 +50,7 @@ public struct RootView: View {
                 }
             }
             .preferredColorScheme(theme.colorScheme)
+            .modifier(ScreenAwake(isOn: viewModel.phase.keepsScreenAwake))
     }
 
     @ViewBuilder
@@ -83,5 +87,24 @@ private struct ThemeColors: ViewModifier {
         content
             .tint(tint)
             .modifier(TextColor(color: text))
+    }
+}
+
+/// あそんでいる間だけ、iPhone の自動ロックを止める（#49）。いつ止めるかは `Phase.keepsScreenAwake` が決める
+private struct ScreenAwake: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .onChange(of: isOn, initial: true) { _, isOn in
+                UIApplication.shared.isIdleTimerDisabled = isOn
+            }
+            .onDisappear {
+                UIApplication.shared.isIdleTimerDisabled = false
+            }
+        #else
+        content
+        #endif
     }
 }
